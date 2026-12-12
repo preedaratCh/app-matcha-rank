@@ -151,3 +151,19 @@ test('top lists keep only your own reviews', async () => {
   assert.deepEqual((await guest('GET', `users/${a.id}/top/3`)).body, [mine, null, null]);
   assert.equal((await a.api('PUT', 'me/top/3', { review_ids: [mine, null, null, null] })).status, 400);
 });
+
+test('handles can be changed but not taken', async () => {
+  const p = { display_name: 'ทดสอบ', bio: '' };
+  assert.equal((await a.api('PATCH', 'me', { ...p, handle: b.account.handle })).status, 409);
+  assert.equal((await a.api('PATCH', 'me', { ...p, handle: 'no spaces' })).status, 400);
+  assert.equal((await a.api('PATCH', 'me', { ...p, handle: `New.${run}` })).status, 200);
+  assert.equal((await a.api('GET', 'me')).body.profile.handle, `new.${run}`);
+});
+
+test('a social sign-in nobody started here is refused', async () => {
+  for (const path of ['line/callback?code=x&state=y', 'google/callback?code=x', 'nope/callback?code=x&state=', 'nope']) {
+    const res = await fetch(`${BASE}/api/oauth/${path}`, { redirect: 'manual' });
+    assert.match(res.headers.get('location') ?? '', /\/login\?error=/, path);
+    assert.ok(!res.headers.getSetCookie().some((c) => c.startsWith('matcha_session')), path);
+  }
+});

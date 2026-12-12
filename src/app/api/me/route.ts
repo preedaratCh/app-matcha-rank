@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { follows, likes, users } from '@/db/schema';
-import { currentUser, requireUser } from '@/server/auth';
-import { readJson, route, text } from '@/server/http';
+import { HANDLE_TAKEN, currentUser, duplicateKey, readHandle, requireUser } from '@/server/auth';
+import { HttpError, readJson, route, text } from '@/server/http';
 
 /** The signed-in user with what they like and follow, or null. */
 export const GET = route(async () => {
@@ -19,6 +19,14 @@ export const GET = route(async () => {
 export const PATCH = route(async (req) => {
   const me = await requireUser();
   const body = await readJson(req);
-  const changes = { display_name: text(body.display_name, 'ชื่อที่แสดง', 40, 1), bio: text(body.bio, 'แนะนำตัว', 120) };
-  await (await getDb()).update(users).set(changes).where(eq(users.id, me.id));
+  const changes = {
+    display_name: text(body.display_name, 'ชื่อที่แสดง', 40, 1),
+    bio: text(body.bio, 'แนะนำตัว', 120),
+    ...(body.handle === undefined ? {} : { handle: readHandle(body.handle) }),
+  };
+  try {
+    await (await getDb()).update(users).set(changes).where(eq(users.id, me.id));
+  } catch (e) {
+    throw duplicateKey(e) ? new HttpError(409, HANDLE_TAKEN) : e;
+  }
 });

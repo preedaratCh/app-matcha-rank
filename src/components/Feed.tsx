@@ -144,7 +144,7 @@ export function Feed() {
         </div>
       </div>
       <aside>
-        {me ? (
+        {me && (
           <div className="box">
             <Link className="me" href={`/u/${me.handle}`}>
               <Avatar name={me.display_name} hue={me.hue} size={52} />
@@ -169,14 +169,6 @@ export function Feed() {
             </div>
             <Link className="btn pri" href="/lists">
               จัด Tier list / Top 3
-            </Link>
-          </div>
-        ) : (
-          <div className="box">
-            <h3>มาอวดแก้วโปรดกัน</h3>
-            <p className="hint">สมัครเพื่อรีวิว จัด tier list และแชร์การ์ดลง Story</p>
-            <Link className="btn pri" href="/login">
-              เข้าสู่ระบบ / สมัคร
             </Link>
           </div>
         )}

@@ -1,89 +1,17 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useApp } from '@/components/app';
-import { signIn, signUp } from '@/lib/data';
+import { AuthScreen, Splash } from '@/components/AuthScreen';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { me, reloadMe, toast } = useApp();
-  const [mode, setMode] = useState<'in' | 'up'>('in');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [handle, setHandle] = useState('');
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { me } = useApp();
 
   useEffect(() => {
     if (me) router.replace('/');
   }, [me, router]);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr('');
-    setBusy(true);
-    try {
-      if (mode === 'in') await signIn(email, password);
-      else await signUp({ email, password, handle, display_name: name.trim() });
-      await reloadMe();
-    } catch (x) {
-      setErr((x as Error).message);
-      return;
-    } finally {
-      setBusy(false);
-    }
-    toast(mode === 'in' ? 'ยินดีต้อนรับกลับมา' : 'สมัครเรียบร้อย มาเขียนรีวิวแรกกัน');
-  }
-
-  return (
-    <div className="auth">
-      <h1>{mode === 'in' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}</h1>
-      <p className="hint">รีวิวมัทฉะ จัด tier list และแชร์การ์ดไปอวดเพื่อน</p>
-      <div className="seg">
-        <button type="button" className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>
-          เข้าสู่ระบบ
-        </button>
-        <button type="button" className={mode === 'up' ? 'on' : ''} onClick={() => setMode('up')}>
-          สมัครใหม่
-        </button>
-      </div>
-      <form className="fs" onSubmit={submit}>
-        {mode === 'up' && (
-          <>
-            <label>
-              ชื่อที่แสดง
-              <input className="in" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
-            </label>
-            <label>
-              ชื่อผู้ใช้ (@handle)
-              <input
-                className="in"
-                required
-                pattern="[a-zA-Z0-9._]{3,24}"
-                title="ตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว"
-                value={handle}
-                onChange={(e) => setHandle(e.target.value)}
-                autoCapitalize="none"
-                placeholder="matcha.lover"
-              />
-            </label>
-          </>
-        )}
-        <label>
-          อีเมล
-          <input className="in" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        </label>
-        <label>
-          รหัสผ่าน
-          <input className="in" type="password" required minLength={mode === 'up' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
-        </label>
-        {err && <p className="err">{err}</p>}
-        <button className="btn pri" type="submit" disabled={busy}>
-          {busy ? 'รอสักครู่…' : mode === 'in' ? 'เข้าสู่ระบบ' : 'สมัครและเริ่มรีวิว'}
-        </button>
-      </form>
-    </div>
-  );
+  return <Suspense fallback={<Splash />}>{me ? <Splash /> : <AuthScreen />}</Suspense>;
 }

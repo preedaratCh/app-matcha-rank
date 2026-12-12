@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BADGES } from '@/lib/badges';
 import { MEDAL } from '@/lib/constants';
@@ -11,12 +12,13 @@ import { Avatar, Leaf, Visual, bgOf } from './ui';
 
 export function ProfileView({ handle }: { handle: string }) {
   const { me, following, toggleFollow, openReview, share, version, toast, reloadMe } = useApp();
+  const router = useRouter();
   const [p, setP] = useState<Profile | null | undefined>(undefined);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [rs, setRs] = useState<FeedReview[]>([]);
   const [top3, setTop3] = useState<FeedReview[]>([]);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ display_name: '', bio: '' });
+  const [form, setForm] = useState({ handle: '', display_name: '', bio: '' });
 
   useEffect(() => {
     let live = true;
@@ -49,13 +51,15 @@ export function ProfileView({ handle }: { handle: string }) {
     e.preventDefault();
     if (!me) return;
     try {
-      await updateProfile({ display_name: form.display_name.trim() || me.display_name, bio: form.bio.trim() });
-      await reloadMe();
-      setP({ ...p!, display_name: form.display_name.trim() || p!.display_name, bio: form.bio.trim() });
+      const next = { handle: form.handle.trim().toLowerCase(), display_name: form.display_name.trim() || me.display_name, bio: form.bio.trim() };
+      await updateProfile(next);
+      setP({ ...p!, ...next });
       setEditing(false);
       toast('บันทึกโปรไฟล์แล้ว');
-    } catch {
-      toast('บันทึกไม่สำเร็จ');
+      if (next.handle !== p!.handle) router.replace(`/u/${next.handle}`);
+      await reloadMe();
+    } catch (x) {
+      toast((x as Error).message);
     }
   }
 
@@ -69,6 +73,18 @@ export function ProfileView({ handle }: { handle: string }) {
               <label>
                 ชื่อที่แสดง
                 <input className="in" maxLength={40} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
+              </label>
+              <label>
+                ชื่อผู้ใช้ (@handle)
+                <input
+                  className="in"
+                  required
+                  pattern="[a-zA-Z0-9._]{3,24}"
+                  title="ตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว"
+                  value={form.handle}
+                  onChange={(e) => setForm({ ...form, handle: e.target.value })}
+                  autoCapitalize="none"
+                />
               </label>
               <label>
                 แนะนำตัว
@@ -109,7 +125,7 @@ export function ProfileView({ handle }: { handle: string }) {
                       className="btn ghost"
                       type="button"
                       onClick={() => {
-                        setForm({ display_name: p.display_name, bio: p.bio });
+                        setForm({ handle: p.handle, display_name: p.display_name, bio: p.bio });
                         setEditing(true);
                       }}
                     >
@@ -122,6 +138,7 @@ export function ProfileView({ handle }: { handle: string }) {
                         try {
                           await signOut();
                           await reloadMe();
+                          router.push('/');
                           toast('ออกจากระบบแล้ว');
                         } catch {
                           toast('ออกจากระบบไม่สำเร็จ');

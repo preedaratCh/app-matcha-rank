@@ -181,6 +181,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const meHref = me ? `/u/${me.handle}` : '/login';
   const on = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const meOn = me ? path === `/u/${me.handle}` : path === '/login';
+  // Sign-in fills the screen, without the app's menus.
+  if (path === '/login' || (path === '/' && !me)) return <main className="full">{children}</main>;
   return (
     <>
       <header className="top">

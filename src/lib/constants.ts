@@ -50,3 +50,7 @@ export const MEDAL = ['#f2cf6b', '#d9dde0', '#e7b48a', '#dfe6c9', '#dfe6c9'];
 export const GREENS = ['#a9a660', '#99a852', '#8aa747', '#7ba43d', '#6c9e34'];
 
 export const MAX_TAGS = 4;
+
+/** Social accounts people can sign in with, in the order the buttons appear. */
+export const PROVIDERS = ['line', 'google', 'facebook'] as const;
+export type Provider = (typeof PROVIDERS)[number];

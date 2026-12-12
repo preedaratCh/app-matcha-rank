@@ -31,7 +31,7 @@ export async function requireUser() {
   return user;
 }
 
-async function startSession(userId: string) {
+export async function startSession(userId: string) {
   const token = randomBytes(32).toString('base64url');
   const db = await getDb();
   await db.delete(sessions).where(lt(sessions.expires_at, new Date()));
@@ -57,6 +57,20 @@ function throttle(key: string, max: number) {
 
 const clientIp = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
 
+export const HANDLE_TAKEN = 'ชื่อผู้ใช้นี้มีคนใช้แล้ว';
+
+export function readHandle(v: unknown) {
+  const handle = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  if (!/^[a-z0-9._]{3,24}$/.test(handle)) throw new HttpError(400, 'ชื่อผู้ใช้ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว');
+  return handle;
+}
+
+/** The database's message when an insert or update hit a unique key, otherwise null. */
+export function duplicateKey(e: unknown): string | null {
+  const cause = ((e as Error).cause ?? e) as { code?: string; message: string };
+  return cause.code === 'ER_DUP_ENTRY' ? cause.message : null;
+}
+
 function credentials(body: Record<string, unknown>) {
   const email = text(body.email, 'อีเมล', 254, 3).toLowerCase();
   const password = body.password;
@@ -68,7 +82,23 @@ function credentials(body: Record<string, unknown>) {
 // Compared against when the email is unknown, so both cases take the same time.
 let decoy: Promise<string> | undefined;
 
+/** Passwords are only for tests and local work. People sign in with LINE, Google or Facebook (oauth.ts). */
+function passwordsOnly() {
+  if (process.env.PASSWORD_LOGIN !== '1') throw new HttpError(404, 'ไม่พบข้อมูล');
+}
+
+export const demoEnabled = () => process.env.NODE_ENV !== 'production' && process.env.PASSWORD_LOGIN === '1';
+
+/** One-click sign-in as the seeded demo user. Never available in a production build. */
+export async function signInDemo() {
+  if (!demoEnabled()) throw new HttpError(404, 'ไม่พบข้อมูล');
+  const [user] = await (await getDb()).select({ id: users.id }).from(users).where(eq(users.email, 'you@matcha.test'));
+  if (!user) throw new HttpError(404, 'ยังไม่มีบัญชีทดลอง รัน npm run seed ก่อน');
+  await startSession(user.id);
+}
+
 export async function signIn(req: Request, body: Record<string, unknown>) {
+  passwordsOnly();
   const { email, password } = credentials(body);
   const key = `in:${clientIp(req)}:${email}`;
   throttle(key, 10);
@@ -82,10 +112,10 @@ export async function signIn(req: Request, body: Record<string, unknown>) {
 }
 
 export async function signUp(req: Request, body: Record<string, unknown>) {
+  passwordsOnly();
   const { email, password } = credentials(body);
   if (password.length < 8) throw new HttpError(400, 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัว');
-  const handle = typeof body.handle === 'string' ? body.handle.toLowerCase() : '';
-  if (!/^[a-z0-9._]{3,24}$/.test(handle)) throw new HttpError(400, 'ชื่อผู้ใช้ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว');
+  const handle = readHandle(body.handle);
   const display_name = text(body.display_name, 'ชื่อที่แสดง', 40, 1);
   throttle(`up:${clientIp(req)}`, 20);
   const db = await getDb();
@@ -94,9 +124,9 @@ export async function signUp(req: Request, body: Record<string, unknown>) {
   try {
     await db.insert(users).values({ id, email, password_hash, handle, display_name, hue: randomInt(360) });
   } catch (e) {
-    const cause = ((e as Error).cause ?? e) as { code?: string; message: string };
-    if (cause.code !== 'ER_DUP_ENTRY') throw e;
-    throw new HttpError(409, cause.message.includes('users_handle_unique') ? 'ชื่อผู้ใช้นี้มีคนใช้แล้ว' : 'อีเมลนี้สมัครไว้แล้ว');
+    const dup = duplicateKey(e);
+    if (!dup) throw e;
+    throw new HttpError(409, dup.includes('users_handle_unique') ? HANDLE_TAKEN : 'อีเมลนี้สมัครไว้แล้ว');
   }
   await startSession(id);
 }

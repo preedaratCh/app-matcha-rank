@@ -6,7 +6,6 @@ import type { Drink } from './constants';
  * Glass drinks are stacked colour layers clipped to a tapered glass; bowls and the
  * powder tin have their own shapes. `green` comes from the review's colour score.
  */
-let clipSeq = 0;
 const wrap = (inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${inner}</svg>`;
 
 const LAYERS: Partial<Record<Drink, (g: string) => [number, number, string][]>> = {
@@ -18,8 +17,8 @@ const LAYERS: Partial<Record<Drink, (g: string) => [number, number, string][]>> 
   hojicha: () => [[34, 62, '#8a5634'], [62, 112, '#eadccb']],
 };
 
-export function cupSvg(drink: Drink, green = '#7fa83a'): string {
-  const id = `cup${++clipSeq}`;
+/** `id` names the clip path, so it must be unique among cups on the same page. */
+export function cupSvg(drink: Drink, green = '#7fa83a', id = 'cup'): string {
   const shadow = '<ellipse cx="60" cy="112" rx="38" ry="5" fill="#3a3226" opacity=".13"/>';
 
   if (drink === 'usucha' || drink === 'koicha') {

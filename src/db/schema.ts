@@ -22,8 +22,8 @@ const createdAt = () => datetime('created_at', { mode: 'date', fsp: 3 }).notNull
 export const users = mysqlTable('users', {
   id: id(),
   /** Private, like the password hash: never select these two for an API response. */
-  email: varchar('email', { length: 254 }).notNull().unique(),
-  password_hash: varchar('password_hash', { length: 255 }).notNull(),
+  email: varchar('email', { length: 254 }).unique(),
+  password_hash: varchar('password_hash', { length: 255 }),
   handle: varchar('handle', { length: 24 }).notNull().unique(),
   display_name: varchar('display_name', { length: 40 }).notNull(),
   bio: varchar('bio', { length: 120 }).notNull().default(''),
@@ -32,6 +32,18 @@ export const users = mysqlTable('users', {
 });
 
 const userId = (name = 'user_id') => uuid(name).notNull().references(() => users.id, { onDelete: 'cascade' });
+
+/** The LINE, Google or Facebook account a user signs in with. */
+export const accounts = mysqlTable(
+  'accounts',
+  {
+    provider: mysqlEnum('provider', ['line', 'google', 'facebook']).notNull(),
+    provider_id: varchar('provider_id', { length: 191 }).notNull(),
+    user_id: userId(),
+    created_at: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.provider_id] })],
+);
 
 export const sessions = mysqlTable(
   'sessions',

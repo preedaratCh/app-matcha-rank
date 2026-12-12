@@ -20,6 +20,20 @@ Open http://localhost:3000. The seed script prints the demo login; its password 
 
 `npm test` checks the API, including who may change what, against the running app.
 
+## Sign-in
+
+People sign in with LINE, Google or Facebook; there is no sign-up form. Create an app with each provider, give it this callback address, and set its two values:
+
+| Provider | Where | Callback address | Variables |
+| --- | --- | --- | --- |
+| LINE | developers.line.biz → LINE Login channel | `<site>/api/oauth/line/callback` | `LINE_CLIENT_ID` (Channel ID), `LINE_CLIENT_SECRET` |
+| Google | console.cloud.google.com → Clients → Web application | `<site>/api/oauth/google/callback` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Facebook | developers.facebook.com → Facebook Login | `<site>/api/oauth/facebook/callback` | `FACEBOOK_CLIENT_ID` (App ID), `FACEBOOK_CLIENT_SECRET` |
+
+`<site>` is `http://localhost:3000` locally and `https://matcha-rank.preedarat-c.com` live. Local values go in `.env.local`; live ones go in the site's environment variables in hPanel. The live site shows only the providers that are set up.
+
+`PASSWORD_LOGIN=1` turns on email and password sign-in for the tests and, in development only, the demo account button. Never set it on the live site.
+
 ## Changing the database
 
 1. Edit `src/db/schema.ts`.

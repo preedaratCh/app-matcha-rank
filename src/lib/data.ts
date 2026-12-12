@@ -1,5 +1,6 @@
 'use client';
 
+import type { Provider } from './constants';
 import type { Comment, FeedReview, PlaceRanking, Profile, ProfileStats, Review } from './types';
 
 async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
@@ -14,8 +15,9 @@ async function api<T = void>(method: string, path: string, body?: unknown): Prom
   return data as T;
 }
 
-export const signIn = (email: string, password: string) => api('POST', 'auth/login', { email, password });
-export const signUp = (p: { email: string; password: string; handle: string; display_name: string }) => api('POST', 'auth/signup', p);
+/** The sign-in buttons to show; `demo` is true only in development. */
+export const fetchProviders = () => api<{ providers: Provider[]; demo: boolean }>('GET', 'auth/providers');
+export const signInDemo = () => api('POST', 'auth/demo');
 export const signOut = () => api('POST', 'auth/logout');
 
 /** The signed-in user with the ids they like and follow, or null. */
@@ -61,7 +63,7 @@ export const fetchTopList = (userId: string, n: 3 | 5) => api<(string | null)[]>
 
 export const saveTopList = (n: 3 | 5, ids: (string | null)[]) => api('PUT', `me/top/${n}`, { review_ids: ids });
 
-export const updateProfile = (p: Pick<Profile, 'display_name' | 'bio'>) => api('PATCH', 'me', p);
+export const updateProfile = (p: Pick<Profile, 'handle' | 'display_name' | 'bio'>) => api('PATCH', 'me', p);
 
 export type NewReview = Omit<Review, 'id' | 'user_id' | 'created_at' | 'photo_id'>;
 

@@ -57,6 +57,7 @@ nav.tn a.on { background: var(--panel); color: var(--ink); }
 .bnav .plus span { width: 48px; height: 48px; border-radius: 16px; background: var(--btn); color: var(--btnInk); display: grid; place-items: center; }
 
 main { padding-block: 20px 72px; }
+main.full { padding: 0; }
 .cols { display: grid; grid-template-columns: minmax(0, 600px) 320px; gap: 40px; justify-content: center; align-items: start; }
 aside { display: grid; gap: 18px; position: sticky; top: 84px; }
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 18px; }
@@ -270,8 +271,6 @@ input[type=range] { accent-color: #7f9b45; width: 100%; height: 32px; }
 .big { width: 100%; margin-bottom: 14px; }
 
 /* auth */
-.auth { max-width: 440px; margin: 24px auto; }
-.auth h1 { font-size: 34px; margin-bottom: 6px; }
 
 .toast { position: fixed; inset: auto; left: 50%; bottom: 24px; margin: 0; border: 0; width: max-content; transform: translate(-50%, 140px); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 99px; z-index: 200; transition: transform .25s; font-weight: 500; max-width: calc(100vw - 32px); }
 .toast.on { transform: translate(-50%, 0); }
@@ -316,3 +315,51 @@ select.chip, select.in {
 
 /* Break long slider labels at the slash, not mid-phrase. */
 .sl label { text-wrap: balance; }
+
+/* Sign-in: cups on matcha green above the buttons; side by side on wide screens. */
+.splash, .ascreen { min-height: 100dvh; background: light-dark(#62803a, #3d5222); }
+.splash { display: grid; place-items: center; }
+.amark { display: block; width: 220px; height: auto; }
+.ascreen { display: flex; flex-direction: column; }
+.aart { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 28px; padding: calc(28px + env(safe-area-inset-top, 0px)) 16px 28px; overflow: hidden; }
+.afan { display: flex; align-items: center; justify-content: center; }
+.afan div { position: relative; width: 112px; aspect-ratio: 4 / 5; border-radius: 24px; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(29, 35, 12, .28); }
+.afan div:nth-child(1) { transform: rotate(-9deg) translate(20px, 10px); }
+.afan div:nth-child(2) { width: 144px; z-index: 1; }
+.afan div:nth-child(3) { transform: rotate(9deg) translate(-20px, 10px); }
+.afan .cup { width: 84%; }
+.afan b { position: absolute; top: -10px; left: -10px; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font: 700 23px var(--head); color: #2e2a20; }
+.afan div:nth-child(3) b { left: auto; right: -10px; }
+.asheet { background: var(--bg); border-radius: 30px 30px 0 0; padding: 30px 20px calc(26px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+.asheet > div { max-width: 380px; margin: 0 auto; }
+.asheet h1 { font-size: 27px; line-height: 1.3; text-wrap: balance; }
+.asub { margin: 6px 0 20px; color: var(--mute); text-wrap: balance; }
+.asheet .err { margin: 0 0 14px; }
+.aopts { display: grid; gap: 10px; min-height: 176px; align-content: start; }
+.aopts a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 99px; font-weight: 600; font-size: 17px; text-decoration: none; }
+.aopts a[aria-disabled='true'] { opacity: .6; }
+.aopts svg { width: 24px; height: 24px; }
+.soc-line { background: #06c755; color: #fff; }
+.soc-google { background: #fff; color: #1f1f1f; box-shadow: inset 0 0 0 1.5px light-dark(#d9d0bd, transparent); }
+.soc-facebook { background: #1877f2; color: #fff; }
+.ademo { border: 0; background: none; color: var(--mute); font-size: 14px; min-height: 44px; margin-top: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 860px) {
+  .ascreen { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .aart { justify-content: center; gap: 64px; }
+  .amark { width: 300px; }
+  .afan div { width: 180px; border-radius: 32px; }
+  .afan div:nth-child(2) { width: 226px; }
+  .asheet { border-radius: 0; display: grid; align-items: center; }
+  .asheet > div { width: 100%; margin: 0 auto; }
+  .asheet h1 { font-size: 34px; }
+}
+/* Short phones: smaller cups so every button stays on screen. */
+@media (max-width: 859px) and (max-height: 720px) {
+  .aart { gap: 16px; padding-block: 20px; }
+  .amark { width: 180px; }
+  .afan div { width: 78px; border-radius: 18px; }
+  .afan div:nth-child(2) { width: 100px; }
+  .afan b { width: 30px; height: 30px; font-size: 17px; border-radius: 10px; }
+  .asheet { padding-top: 20px; }
+  .asub { margin-bottom: 14px; }
+}
