@@ -42,6 +42,9 @@ export const fetchUserReviews = (userId: string) => api<FeedReview[]>('GET', `re
 
 export const fetchRankings = (kind: 'all' | 'cafe' | 'powder') => api<PlaceRanking[]>('GET', `rankings?kind=${kind}`);
 
+/** Every tag in use, most used first. */
+export const fetchTags = () => api<string[]>('GET', 'tags');
+
 export const fetchProfileByHandle = (handle: string) => api<Profile | null>('GET', `users?handle=${encodeURIComponent(handle)}`);
 
 export const fetchStats = (id: string) => api<ProfileStats>('GET', `users/${id}/stats`);

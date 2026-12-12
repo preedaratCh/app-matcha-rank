@@ -179,3 +179,16 @@ test('a LIFF token LINE did not issue for this site is refused', async () => {
   }
   assert.equal((await api('GET', 'me')).body, null);
 });
+
+test('typed tags are tidied and reuse the spelling already on the site', async () => {
+  const tag = `Cold Whisk ${run}`;
+  const tagsOf = async (tags) => {
+    const { body } = await post(a.api, { tags });
+    return (await guest('GET', `reviews/${body.id}`)).body.tags;
+  };
+  assert.deepEqual(await tagsOf([` # ${tag} `]), [tag]);
+  assert.deepEqual(await tagsOf([`coldwhisk${run}`, tag.toUpperCase(), 'อูมามิ']), [tag, 'อูมามิ']);
+  assert.equal((await guest('GET', 'tags')).body.filter((t) => t.includes(run)).length, 1);
+  assert.equal((await post(a.api, { tags: ['#'] })).status, 400);
+  assert.equal((await post(a.api, { tags: ['x'.repeat(31)] })).status, 400);
+});

@@ -2,7 +2,8 @@ import 'server-only';
 import { and, desc, eq, inArray, or, like, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { comments, follows, likes, photos, reviews, topLists, users } from '@/db/schema';
-import { DRINKS, GRADES, MAX_TAGS, SCORE_KEYS, SWEETS, TIERS, type Drink, type Tier } from '@/lib/constants';
+import { DRINKS, GRADES, MAX_TAGS, SCORE_KEYS, SWEETS, TAGS, TIERS, type Drink, type Tier } from '@/lib/constants';
+import { MAX_TAG_LENGTH, cleanTag, tagKey } from '@/lib/tags';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { HttpError, isUuid, text } from './http';
 
@@ -138,10 +139,34 @@ function parseReview(b: Record<string, unknown>) {
     sweet: (b.sweet ?? null) as number | null,
     milk: text(b.milk, 'นม', 30),
     grade,
-    tags: b.tags.map((t) => text(t, 'แท็ก', 30, 1)),
+    tags: b.tags.map((t) => text(cleanTag(text(t, 'แท็ก', 100)), 'แท็ก', MAX_TAG_LENGTH, 1)),
     body: text(b.body, 'รีวิว', 240),
     tier: parseTier(b.tier),
   };
+}
+
+/**
+ * Every tag in use, most used first. Counted here because MariaDB and MySQL unpack JSON differently.
+ * Looks at the newest 5,000 reviews; beyond that, give tags a table of their own.
+ */
+export async function listTags(): Promise<string[]> {
+  const rows = await (await getDb()).select({ tags: reviews.tags }).from(reviews).orderBy(desc(reviews.created_at)).limit(5000);
+  const uses = new Map<string, { tag: string; n: number }>();
+  // Oldest first, so a tag keeps the spelling it started with.
+  for (const { tags } of rows.reverse())
+    for (const tag of tags) {
+      const known = uses.get(tagKey(tag));
+      if (known) known.n++;
+      else uses.set(tagKey(tag), { tag, n: 1 });
+    }
+  return [...uses.values()].sort((a, b) => b.n - a.n).slice(0, 500).map((u) => u.tag);
+}
+
+/** Drops repeats and uses the spelling already on the site, so one tag does not become several. */
+async function settleTags(tags: string[]) {
+  if (!tags.length) return tags;
+  const known = new Map([...TAGS, ...(await listTags())].map((t) => [tagKey(t), t]));
+  return [...new Map(tags.map((t) => [tagKey(t), known.get(tagKey(t)) ?? t])).values()];
 }
 
 export const MAX_PHOTO = 3 * 1024 * 1024;
@@ -151,6 +176,7 @@ export async function createReview(me: string, input: Record<string, unknown>, p
   // The browser always sends a resized JPEG, so nothing else is accepted.
   if (photo && (photo.length > MAX_PHOTO || !photo.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])))) throw bad('รูป');
   const db = await getDb();
+  values.tags = await settleTags(values.tags);
   const id = crypto.randomUUID();
   await db.transaction(async (tx) => {
     const photo_id = photo && crypto.randomUUID();

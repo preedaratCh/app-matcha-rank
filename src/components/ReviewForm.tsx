@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { DRINKS, GRADES, MAX_TAGS, MILKS, SCORE_KEYS, SCORE_LABEL, SWEETS, TAGS, TIERS, TIER_COLOR, type Drink, type ScoreKey, type Tier } from '@/lib/constants';
+import { DRINKS, GRADES, MILKS, SCORE_KEYS, SCORE_LABEL, SWEETS, TIERS, TIER_COLOR, type Drink, type ScoreKey, type Tier } from '@/lib/constants';
 import { createReview, fetchReview, shrinkPhoto } from '@/lib/data';
 import { useApp } from './app';
+import { TagInput, withTag } from './TagInput';
 import { Dialog } from './ui';
 
 type Kind = 'cafe' | 'powder';
@@ -29,6 +30,7 @@ function Form({ onDone }: { onDone: () => void }) {
   const [milk, setMilk] = useState(MILKS[0]);
   const [scores, setScores] = useState(initialScores);
   const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
   const [link, setLink] = useState('');
   const [body, setBody] = useState('');
   const [tier, setTier] = useState<Tier | null>('A');
@@ -79,7 +81,8 @@ function Form({ onDone }: { onDone: () => void }) {
           sweet,
           milk,
           grade: powder ? grade : '',
-          tags,
+          // Include a tag that was typed but not added yet.
+          tags: withTag(tags, tagDraft),
           body: body.trim(),
           tier,
         },
@@ -188,23 +191,7 @@ function Form({ onDone }: { onDone: () => void }) {
             </div>
           ))}
         </div>
-        <div className="lb">
-          <span>
-            แท็กรสชาติ <span className="sub">เลือกได้สูงสุด {MAX_TAGS}</span>
-          </span>
-          <div className="pick">
-            {TAGS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={tags.includes(t) ? 'on' : ''}
-                onClick={() => (tags.includes(t) ? setTags(tags.filter((x) => x !== t)) : tags.length < MAX_TAGS ? setTags([...tags, t]) : toast(`เลือกได้สูงสุด ${MAX_TAGS} แท็ก`))}
-              >
-                #{t}
-              </button>
-            ))}
-          </div>
-        </div>
+        <TagInput tags={tags} onTags={setTags} draft={tagDraft} onDraft={setTagDraft} />
         <label>
           ลิงก์ร้านหรือที่ซื้อ (Google Maps, IG, TikTok, Shopee…)
           <input className="in" inputMode="url" autoCapitalize="none" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" />
