@@ -9,7 +9,7 @@ POLL_SECONDS="${POLL_SECONDS:-10}"
 
 fail() { echo "::error::$*"; exit 1; }
 
-for name in DEPLOY_DOMAIN HOSTINGER_API_TOKEN DB_NAME DB_USER DB_PASSWORD; do
+for name in DEPLOY_DOMAIN HOSTINGER_API_TOKEN; do
   [ -n "${!name:-}" ] || fail "$name is not set. See the Deploy section in README.md."
 done
 
@@ -85,11 +85,14 @@ if [ "$state" != completed ]; then
   fail "The build ended as: $state"
 fi
 
-echo "Setting the database connection"
-# Replaces every environment variable of the site, then Hostinger restarts the app.
-jq -n '{env_vars: [{key: "DB_HOST", value: (env.DB_HOST // "" | if . == "" then "localhost" else . end)},
-  {key: "DB_NAME", value: env.DB_NAME}, {key: "DB_USER", value: env.DB_USER}, {key: "DB_PASSWORD", value: env.DB_PASSWORD}]}' |
-  api PUT "$site/settings/env" -H 'Content-Type: application/json' --data @- > /dev/null
+# First deploy only: Hostinger creates the database, generates its password and puts DB_* in the
+# site's environment. The password is never returned, so it is not seen here or stored in GitHub.
+has_db=$(api GET "$site/settings/env" | jq 'any(.[]; .key == "DB_NAME")')
+if [ "$has_db" = false ]; then
+  echo "Creating the database"
+  api POST "/accounts/$username/websites/$DEPLOY_DOMAIN/databases/setup" -H 'Content-Type: application/json' \
+    --data '{"name": "matcha", "user": "matcha"}' | jq -r '"Created \(.database.name)"'
+fi
 
 echo "Checking $SITE_URL"
 for _ in $(seq 18); do
@@ -103,4 +106,4 @@ for _ in $(seq 18); do
   sleep "$POLL_SECONDS"
 done
 [ "$live" = "$SHA" ] || fail "The build finished, but $SITE_URL is not serving ${SHA:0:7}."
-fail "${SHA:0:7} is live, but it cannot use the database. Check DB_NAME, DB_USER and DB_PASSWORD."
+fail "${SHA:0:7} is live, but it cannot use the database. Check the DB_ variables and the runtime log in hPanel."
