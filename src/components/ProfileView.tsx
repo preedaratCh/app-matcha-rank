@@ -47,6 +47,17 @@ export function ProfileView({ handle }: { handle: string }) {
   const followed = following.has(p.id);
   const badges = BADGES.map((b) => ({ ...b, ok: b.earned(rs) })).filter((b) => b.ok || isMe);
 
+  async function leave() {
+    try {
+      await signOut();
+      await reloadMe();
+      router.push('/');
+      toast('ออกจากระบบแล้ว');
+    } catch {
+      toast('ออกจากระบบไม่สำเร็จ');
+    }
+  }
+
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!me) return;
@@ -131,22 +142,6 @@ export function ProfileView({ handle }: { handle: string }) {
                     >
                       แก้ไขโปรไฟล์
                     </button>
-                    <button
-                      className="btn ghost"
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await signOut();
-                          await reloadMe();
-                          router.push('/');
-                          toast('ออกจากระบบแล้ว');
-                        } catch {
-                          toast('ออกจากระบบไม่สำเร็จ');
-                        }
-                      }}
-                    >
-                      ออกจากระบบ
-                    </button>
                   </>
                 ) : (
                   <button className={`btn ${followed ? 'ghost' : 'pri'}`} type="button" onClick={() => toggleFollow(p.id)}>
@@ -204,6 +199,11 @@ export function ProfileView({ handle }: { handle: string }) {
             </button>
           ))}
         </div>
+      )}
+      {isMe && (
+        <button className="btn outline leave" type="button" onClick={leave}>
+          ออกจากระบบ
+        </button>
       )}
     </section>
   );

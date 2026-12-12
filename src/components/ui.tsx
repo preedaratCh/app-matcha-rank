@@ -73,7 +73,7 @@ export function Logo() {
 }
 
 /** A native modal <dialog> driven by the `open` prop; a bottom sheet on phones (see CSS). */
-export function Dialog({ open, onClose, header, children }: { open: boolean; onClose: () => void; header: ReactNode; children: ReactNode }) {
+export function Dialog({ open, onClose, header, children, keepOpen = false }: { open: boolean; onClose: () => void; header: ReactNode; children: ReactNode; /** Ignore taps outside, so a half-filled form is not lost. */ keepOpen?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -86,7 +86,7 @@ export function Dialog({ open, onClose, header, children }: { open: boolean; onC
       ref={ref}
       onClose={onClose}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === ref.current && !keepOpen) onClose();
       }}
     >
       <div className="dh">

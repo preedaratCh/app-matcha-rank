@@ -79,7 +79,7 @@ export default function RankingPage() {
                   {g.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'} · {g.review_count} รีวิว
                   {lk && (
                     <>
-                      {' · '}
+                      <span className="dotsep"> · </span>
                       <a className="lk" href={lk} target="_blank" rel="noopener noreferrer">
                         {hostOf(lk)}
                       </a>

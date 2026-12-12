@@ -11,7 +11,7 @@ const initialScores = (): Record<ScoreKey | 'vibe', number> => ({ umami: 4, stro
 
 export function ReviewForm({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} header={<h2>เขียนรีวิวมัทฉะ</h2>}>
+    <Dialog open={open} onClose={onClose} header={<h2>เขียนรีวิวมัทฉะ</h2>} keepOpen>
       <Form onDone={onClose} />
     </Dialog>
   );
@@ -130,6 +130,8 @@ function Form({ onDone }: { onDone: () => void }) {
             {powder ? 'ขนาด / ที่ซื้อ' : 'เมนูที่สั่ง'}
             <input className="in" maxLength={80} value={menu} onChange={(e) => setMenu(e.target.value)} placeholder={powder ? 'เช่น 30 g' : 'เช่น Iced matcha latte'} />
           </label>
+        </div>
+        <div className="g2 pair">
           <label>
             ประเภท
             <select className="in" value={drink} onChange={(e) => setDrink(e.target.value as Drink)}>
@@ -181,7 +183,7 @@ function Form({ onDone }: { onDone: () => void }) {
           {keys.map((k) => (
             <div className="sl" key={k}>
               <label htmlFor={`s-${k}`}>{SCORE_LABEL[k]}</label>
-              <input id={`s-${k}`} type="range" min={1} max={5} step={0.5} value={scores[k]} onChange={(e) => setScores({ ...scores, [k]: Number(e.target.value) })} />
+              <input id={`s-${k}`} type="range" min={1} max={5} step={0.5} style={{ ['--v' as string]: `${(scores[k] - 1) * 25}%` }} value={scores[k]} onChange={(e) => setScores({ ...scores, [k]: Number(e.target.value) })} />
               <output>{scores[k]}</output>
             </div>
           ))}
@@ -228,10 +230,12 @@ function Form({ onDone }: { onDone: () => void }) {
           </div>
         </div>
       </div>
-      {err && <p className="err">{err}</p>}
-      <button className="btn pri" type="submit" disabled={busy} style={{ width: '100%' }}>
-        {busy ? 'กำลังโพสต์…' : 'โพสต์แล้วไปแชร์'}
-      </button>
+      <div className="submit">
+        {err && <p className="err">{err}</p>}
+        <button className="btn pri" type="submit" disabled={busy}>
+          {busy ? 'กำลังโพสต์…' : 'โพสต์แล้วไปแชร์'}
+        </button>
+      </div>
     </form>
   );
 }

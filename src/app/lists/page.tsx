@@ -18,7 +18,38 @@ export default function ListsPage() {
   const [tops, setTops] = useState<Record<3 | 5, (string | null)[]>>({ 3: [], 5: [] });
   const [sel, setSel] = useState<string | null>(null);
   const [hotRow, setHotRow] = useState<string | null>(null);
-  const drag = useRef<{ id: string; el: HTMLElement; x: number; y: number; on: boolean; ghost?: HTMLElement; dx?: number; dy?: number; row?: HTMLElement | null } | null>(null);
+  const drag = useRef<{
+    id: string;
+    el: HTMLElement;
+    /** Where the press began, and where the pointer is now. */
+    x: number;
+    y: number;
+    cx: number;
+    cy: number;
+    on: boolean;
+    moved?: boolean;
+    hold?: ReturnType<typeof setTimeout>;
+    scroll?: ReturnType<typeof setInterval>;
+    ghost?: HTMLElement;
+    dx?: number;
+    dy?: number;
+    row?: HTMLElement | null;
+  } | null>(null);
+
+  // Once a cup is lifted the page must stay still under the finger. React's own touch handlers cannot stop scrolling.
+  useEffect(() => {
+    const still = (e: TouchEvent) => {
+      if (drag.current?.on) e.preventDefault();
+    };
+    document.addEventListener('touchmove', still, { passive: false });
+    return () => {
+      document.removeEventListener('touchmove', still);
+      const d = drag.current;
+      clearTimeout(d?.hold);
+      clearInterval(d?.scroll);
+      d?.ghost?.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!me) return;
@@ -89,47 +120,92 @@ export default function ListsPage() {
 
   const rowKey = (el: Element | null) => (el as HTMLElement | null)?.closest<HTMLElement>('[data-row]');
 
+  /** Lifts the cup: a copy follows the pointer until it is dropped. */
+  function lift() {
+    const d = drag.current;
+    if (!d || d.on) return;
+    d.on = true;
+    const r = d.el.getBoundingClientRect();
+    d.ghost = d.el.cloneNode(true) as HTMLElement;
+    d.ghost.classList.add('ghost-i');
+    d.ghost.style.width = r.width + 'px';
+    d.dx = d.x - r.left;
+    d.dy = d.y - r.top;
+    document.body.append(d.ghost);
+    d.el.style.opacity = '.3';
+    follow();
+    // The board is taller than a phone: scroll while the cup is held near the top or bottom.
+    d.scroll = setInterval(() => {
+      const by = d.cy < 80 ? -9 : d.cy > window.innerHeight - 120 ? 9 : 0;
+      if (by) {
+        window.scrollBy(0, by);
+        follow();
+      }
+    }, 16);
+  }
+  function follow() {
+    const d = drag.current;
+    if (!d?.ghost) return;
+    d.ghost.style.left = d.cx - d.dx! + 'px';
+    d.ghost.style.top = d.cy - d.dy! + 'px';
+    d.row = rowKey(document.elementFromPoint(d.cx, d.cy));
+    setHotRow(d.row?.dataset.row ?? null);
+  }
   function onDown(e: React.PointerEvent, id: string) {
-    drag.current = { id, el: e.currentTarget as HTMLElement, x: e.clientX, y: e.clientY, on: false };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    if (drag.current) return;
+    const el = e.currentTarget as HTMLElement;
+    drag.current = { id, el, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
+    // A finger must hold still first, so that swiping over the cups scrolls the page.
+    if (e.pointerType === 'touch') drag.current.hold = setTimeout(lift, 220);
+    else el.setPointerCapture(e.pointerId);
   }
   function onMove(e: React.PointerEvent) {
     const d = drag.current;
     if (!d) return;
+    d.cx = e.clientX;
+    d.cy = e.clientY;
     if (!d.on) {
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
-      d.on = true;
-      const r = d.el.getBoundingClientRect();
-      d.ghost = d.el.cloneNode(true) as HTMLElement;
-      d.ghost.classList.add('ghost-i');
-      d.ghost.style.width = r.width + 'px';
-      d.dx = d.x - r.left;
-      d.dy = d.y - r.top;
-      document.body.append(d.ghost);
-      d.el.style.opacity = '.3';
+      if (Math.hypot(d.cx - d.x, d.cy - d.y) < 6) return;
+      if (e.pointerType === 'touch') {
+        clearTimeout(d.hold);
+        drag.current = null;
+        return;
+      }
+      lift();
     }
-    d.ghost!.style.left = e.clientX - d.dx! + 'px';
-    d.ghost!.style.top = e.clientY - d.dy! + 'px';
-    d.row = rowKey(document.elementFromPoint(e.clientX, e.clientY));
-    setHotRow(d.row?.dataset.row ?? null);
+    d.moved = true;
+    follow();
   }
   function onUp(e: React.PointerEvent) {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
+    clearTimeout(d.hold);
+    clearInterval(d.scroll);
     if (d.on) {
       d.ghost?.remove();
       d.el.style.opacity = '';
       setHotRow(null);
-      if (d.row && e.type === 'pointerup') place(d.id, d.row.dataset.row!);
-    } else if (e.type === 'pointerup') {
-      setSel(sel === d.id ? null : d.id);
-      if (sel !== d.id) toast('แตะแถวที่จะย้ายไป');
     }
+    if (e.type !== 'pointerup') return;
+    if (d.moved) {
+      if (d.row && d.row !== rowKey(d.el)) place(d.id, d.row.dataset.row!);
+      return;
+    }
+    // Tapping a cup in another row counts as tapping that row: full rows have little empty space.
+    const to = rowKey(d.el)?.dataset.row;
+    if (sel && sel !== d.id && to !== undefined && to !== rowOf(sel)) return void place(sel, to);
+    setSel(sel === d.id ? null : d.id);
+    if (sel !== d.id) toast('แตะแถวที่จะย้ายไป');
+  }
+  function rowOf(id: string) {
+    if (mode === 'tier') return mine!.find((r) => r.id === id)?.tier ?? '';
+    const i = slots.indexOf(id);
+    return i < 0 ? '' : String(i);
   }
 
   const item = (r: FeedReview) => (
-    <div key={r.id} className={`ti ${sel === r.id ? 'sel' : ''}`} style={{ background: bgOf(r.drink) }} onPointerDown={(e) => onDown(e, r.id)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+    <div key={r.id} className={`ti ${sel === r.id ? 'sel' : ''}`} style={{ background: bgOf(r.drink) }} onPointerDown={(e) => onDown(e, r.id)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}>
       <Visual r={r} />
       <span>{r.name}</span>
     </div>
@@ -178,10 +254,10 @@ export default function ListsPage() {
         <>
           <p className="hint">
             {mode === 'tier'
-              ? 'ลากแก้วไปวางในแถว หรือแตะแก้วหนึ่งครั้งแล้วแตะแถวที่ต้องการ'
-              : 'ลากแก้วไปวางที่อันดับ วางทับแก้วเดิมจะสลับที่กัน ลากกลับลงตัวเลือกเพื่อเอาออก'}
+              ? 'แตะแก้วแล้วแตะแถวที่จะวาง หรือกดค้างแล้วลาก'
+              : 'แตะแก้วแล้วแตะอันดับที่จะวาง หรือกดค้างแล้วลาก วางทับแก้วเดิมจะสลับที่กัน'}
           </p>
-          <div className="tier">
+          <div className={`tier ${sel ? 'picking' : ''}`}>
             {mode === 'tier'
               ? [
                   ...TIERS.map((t) => row(t, t, TIER_COLOR[t], mine.filter((r) => r.tier === t).map(item))),
@@ -206,7 +282,7 @@ export default function ListsPage() {
                         </>
                       ) : (
                         <span className="hint" style={{ margin: 8 }}>
-                          ลากแก้วมาวางตรงนี้
+                          วางแก้วตรงนี้
                         </span>
                       ),
                     );

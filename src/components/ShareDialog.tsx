@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { inLine } from '@/lib/browser';
 import { f1, siteUrl } from '@/lib/format';
 import { makeCard, type CardFormat, type CardInput, type CardTheme } from '@/lib/shareCard';
 import { useApp } from './app';
@@ -17,8 +18,16 @@ const FORMATS: [CardFormat, string][] = [
 const THEMES: [CardTheme, string, string][] = [
   ['oat', 'โอ๊ต', '#f6f1e4'],
   ['matcha', 'มัทฉะ', '#62803a'],
-  ['berry', 'สตรอว์เบอร์รี่', '#f8d3db'],
+  ['berry', 'เบอร์รี่', '#f8d3db'],
 ];
+
+const dataUrl = (blob: Blob) =>
+  new Promise<string>((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result as string);
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(blob);
+  });
 
 export function ShareDialog({ target, onClose }: { target: ShareTarget | null; onClose: () => void }) {
   return (
@@ -33,6 +42,7 @@ function ShareBody({ target }: { target: ShareTarget }) {
   const [fmt, setFmt] = useState<CardFormat>('story');
   const [theme, setTheme] = useState<CardTheme>('oat');
   const [img, setImg] = useState<{ blob: Blob; url: string; key: string } | null>(null);
+  const linkBox = useRef<HTMLInputElement>(null);
   const key = `${fmt}-${theme}`;
   const busy = img?.key !== key;
 
@@ -50,10 +60,12 @@ function ShareBody({ target }: { target: ShareTarget }) {
     let live = true;
     let made: string | null = null;
     makeCard({ ...target, url: link } as CardInput, fmt, theme)
-      .then((blob) => {
-        if (!live) return;
-        made = URL.createObjectURL(blob);
-        setImg({ blob, url: made, key: `${fmt}-${theme}` });
+      .then(async (blob) => {
+        // Inside LINE people save by long-pressing; a data: address can be read by the app, a blob: one may not.
+        const url = inLine() ? await dataUrl(blob) : URL.createObjectURL(blob);
+        if (url.startsWith('blob:')) made = url;
+        if (!live) return made ? URL.revokeObjectURL(made) : undefined;
+        setImg({ blob, url, key: `${fmt}-${theme}` });
       })
       .catch(() => live && toast('สร้างรูปไม่สำเร็จ'));
     return () => {
@@ -79,15 +91,17 @@ function ShareBody({ target }: { target: ShareTarget }) {
       await navigator.clipboard.writeText(link);
       toast('คัดลอกลิงก์แล้ว');
     } catch {
-      toast('คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง');
+      // Embedded browsers may refuse the clipboard API; the older way still works in most.
+      linkBox.current?.select();
+      toast(document.execCommand('copy') ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง');
     }
   }
 
   const e = encodeURIComponent;
   const socials: [string, string, string][] = [
+    ['LINE', '#06c755', `https://social-plugins.line.me/lineit/share?url=${e(link)}`],
     ['X', '#111', `https://twitter.com/intent/tweet?text=${e(message)}&url=${e(link)}`],
     ['Facebook', '#1877f2', `https://www.facebook.com/sharer/sharer.php?u=${e(link)}`],
-    ['LINE', '#06c755', `https://social-plugins.line.me/lineit/share?url=${e(link)}`],
     ['Threads', '#111', `https://www.threads.net/intent/post?text=${e(`${message} ${link}`)}`],
   ];
 
@@ -115,6 +129,8 @@ function ShareBody({ target }: { target: ShareTarget }) {
           <button className="btn pri big" type="button" onClick={nativeShare} disabled={busy}>
             แชร์รูปไป IG / LINE / Lemon8
           </button>
+        ) : inLine() ? (
+          <p className="hold">กดค้างที่รูปเพื่อบันทึกหรือส่งต่อ</p>
         ) : (
           img && (
             <a className="btn pri big" href={img.url} download={`matcha-rank-${fmt}.png`}>
@@ -137,19 +153,23 @@ function ShareBody({ target }: { target: ShareTarget }) {
           ลิงก์
         </div>
         <div className="copy">
-          <input className="in" readOnly value={link} aria-label="ลิงก์" />
+          <input ref={linkBox} className="in" readOnly value={link} aria-label="ลิงก์" />
           <button className="btn ghost" type="button" onClick={copy}>
             คัดลอก
           </button>
         </div>
+        <div className="lb" style={{ marginBottom: 6 }}>
+          แชร์ลิงก์ไปที่
+        </div>
         <div className="soc">
           {socials.map(([n, c, h]) => (
             <a key={n} href={h} target="_blank" rel="noopener noreferrer">
-              <i style={{ background: c }}>{n[0]}</i>แชร์ไป {n}
+              <i style={{ background: c }}>{n[0]}</i>
+              {n}
             </a>
           ))}
         </div>
-        <p className="note">IG Story, TikTok และ Lemon8 ไม่มีลิงก์แชร์จากเว็บ ใช้ปุ่มด้านบนเพื่อส่งรูปเข้าแอป หรือบันทึกรูปแล้วอัปโหลดเอง</p>
+        <p className="note">IG Story, TikTok และ Lemon8 ไม่มีลิงก์แชร์จากเว็บ {canShareFile ? 'ใช้ปุ่มด้านบนเพื่อส่งรูปเข้าแอป หรือ' : ''}บันทึกรูปแล้วอัปโหลดในแอปได้เลย</p>
       </div>
     </div>
   );

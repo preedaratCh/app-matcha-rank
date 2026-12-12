@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { TIER_COLOR, type Drink, type Provider, type Tier } from '@/lib/constants';
+import { inLine } from '@/lib/browser';
 import { fetchProviders, signInDemo } from '@/lib/data';
 import { useApp } from './app';
 import { Cup, bgOf } from './ui';
@@ -61,12 +62,17 @@ export function Splash() {
 export function AuthScreen() {
   const { reloadMe, toast } = useApp();
   const problem = useSearchParams().get('error');
-  const [options, setOptions] = useState<{ providers: Provider[]; demo: boolean } | null>(null);
+  const [options, setOptions] = useState<{ providers: Provider[]; demo: boolean; noGoogle: boolean } | null>(null);
   const [offline, setOffline] = useState(false);
   const [going, setGoing] = useState<Provider | null>(null);
 
   useEffect(() => {
-    fetchProviders().then(setOptions).catch(() => setOffline(true));
+    fetchProviders()
+      .then((o) => {
+        const noGoogle = inLine() && o.providers.includes('google');
+        setOptions({ ...o, noGoogle, providers: noGoogle ? o.providers.filter((p) => p !== 'google') : o.providers });
+      })
+      .catch(() => setOffline(true));
     // Coming back with the browser's Back button restores the page as it was left.
     const back = () => setGoing(null);
     window.addEventListener('pageshow', back);
@@ -84,7 +90,7 @@ export function AuthScreen() {
 
   const message = offline
     ? 'เชื่อมต่อไม่สำเร็จ ลองโหลดหน้านี้ใหม่'
-    : options?.providers.length === 0
+    : options?.providers.length === 0 && !options.noGoogle
       ? 'ยังไม่เปิดให้เข้าสู่ระบบ กลับมาใหม่เร็วๆ นี้'
       : problem && (ERRORS[problem] ?? ERRORS.failed);
 
@@ -119,6 +125,7 @@ export function AuthScreen() {
               </a>
             ))}
           </div>
+          {options?.noGoogle && <p className="note">Google ไม่ให้เข้าสู่ระบบจากใน LINE ถ้าเคยใช้ Google ให้เปิดเว็บนี้ใน Safari หรือ Chrome</p>}
           {options?.demo && (
             <button className="ademo" type="button" onClick={demo}>
               ใช้บัญชีทดลอง (เห็นเฉพาะตอนพัฒนา)

@@ -11,7 +11,7 @@ import { Avatar, Dialog, Icon, Visual, bgOf } from './ui';
 
 export function ReviewDialog({ target, onClose }: { target: { id: string; comments: boolean } | null; onClose: () => void }) {
   return (
-    <Dialog open={!!target} onClose={onClose} header={<span />}>
+    <Dialog open={!!target} onClose={onClose} header={<h2>รีวิว</h2>}>
       {target && <ReviewDetail id={target.id} focusComments={target.comments} onClose={onClose} />}
     </Dialog>
   );
