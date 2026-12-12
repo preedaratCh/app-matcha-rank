@@ -39,10 +39,10 @@ const LOGO: Record<Provider, React.ReactNode> = {
 };
 
 const ERRORS: Record<string, string> = {
-  cancelled: 'ยังไม่ได้เข้าสู่ระบบ ลองใหม่ได้เลย',
-  setup: 'ช่องทางนี้ยังตั้งค่าไม่สมบูรณ์ ลองช่องทางอื่นก่อนนะ',
-  lost: 'สลับแอปกลับมาแล้วเข้าสู่ระบบไม่สำเร็จ กดอีกครั้งเพื่อเข้าสู่ระบบในหน้านี้แทน',
-  failed: 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง',
+  cancelled: 'ไว้พร้อมเมื่อไหร่ กดเข้ามาได้เลย',
+  setup: 'ช่องทางนี้ยังใช้ไม่ได้ตอนนี้ ไว้กลับมาลองใหม่นะ',
+  lost: 'อีกนิดเดียว กดเข้าสู่ระบบอีกครั้งนะ\nถ้าใช้โหมดส่วนตัวอยู่ เปิดแท็บปกติจะง่ายกว่า',
+  failed: 'ยังเข้าไม่ได้ ลองกดอีกครั้งนะ',
 };
 
 /** The wordmark for the green panel, which is dark in both colour schemes. */
@@ -107,7 +107,7 @@ export function AuthScreen() {
   }
 
   const message = offline
-    ? 'เชื่อมต่อไม่สำเร็จ ลองโหลดหน้านี้ใหม่'
+    ? 'เน็ตอาจหลุดอยู่ เช็กแล้วโหลดหน้านี้ใหม่นะ'
     : options?.providers.length === 0 && !options.noGoogle
       ? 'ยังไม่เปิดให้เข้าสู่ระบบ กลับมาใหม่เร็วๆ นี้'
       : problem && (ERRORS[problem] ?? ERRORS.failed);
@@ -143,7 +143,7 @@ export function AuthScreen() {
               </a>
             ))}
           </div>
-          {options?.noGoogle && <p className="note">Google ไม่ให้เข้าสู่ระบบจากใน LINE ถ้าเคยใช้ Google ให้เปิดเว็บนี้ใน Safari หรือ Chrome</p>}
+          {options?.noGoogle && <p className="note">เคยเข้าด้วย Google ใช่ไหม เปิดเว็บนี้ใน Safari หรือ Chrome ได้เลย</p>}
           {options?.demo && (
             <button className="ademo" type="button" onClick={demo}>
               ใช้บัญชีทดลอง (เห็นเฉพาะตอนพัฒนา)

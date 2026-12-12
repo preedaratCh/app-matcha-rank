@@ -140,7 +140,7 @@ export async function signInLiff(body: Raw) {
     if (!who.id) throw new Error('no account id in the profile');
   } catch (e) {
     console.error('LIFF sign-in failed:', (e as Error).message);
-    throw new HttpError(401, 'เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง');
+    throw new HttpError(401, 'ยังเข้าด้วย LINE ไม่ได้ ลองอีกครั้งนะ');
   }
   await startSession(await userFor('line', who));
 }

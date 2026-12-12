@@ -338,7 +338,7 @@ select.chip, select.in {
 .asheet > div { max-width: 380px; margin: 0 auto; }
 .asheet h1 { font-size: 27px; line-height: 1.3; text-wrap: balance; }
 .asub { margin: 6px 0 20px; color: var(--mute); text-wrap: balance; }
-.asheet .err { margin: 0 0 14px; }
+.asheet .err { margin: 0 0 14px; white-space: pre-line; }
 .aopts { display: grid; gap: 10px; min-height: 176px; align-content: start; }
 .aopts a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 99px; font-weight: 600; font-size: 17px; text-decoration: none; }
 .aopts a[aria-disabled='true'] { opacity: .6; }
