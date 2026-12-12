@@ -1,22 +1,16 @@
-// Seeds the LOCAL Supabase stack with demo users, reviews, likes, comments and follows.
-// Run after `npx supabase start` (or `npm run db:reset`):  npm run seed
-// Refuses to run against anything other than a local address.
-import { execSync } from 'node:child_process';
-import { createClient } from '@supabase/supabase-js';
+// Fills the LOCAL database with demo users, reviews, likes, comments and follows.
+// Run after `npm run db:start`:  npm run seed
+import { inArray } from 'drizzle-orm';
+import { connect } from '../src/db/connect.ts';
+import { comments, follows, likes, reviews, topLists, users } from '../src/db/schema.ts';
+import { hashPassword } from '../src/lib/password.ts';
 
 // Local demo accounts only. Sign in as you@matcha.test with this password to try the app.
 const DEMO_PASSWORD = 'matcha-demo-1234';
 
-const env = Object.fromEntries(
-  execSync('npx supabase status -o env', { encoding: 'utf8' })
-    .split('\n')
-    .map((l) => l.match(/^([A-Z_]+)="?(.*?)"?$/))
-    .filter(Boolean)
-    .map((m) => [m[1], m[2]]),
-);
-const url = env.API_URL;
-if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error(`Not a local Supabase: ${url}`);
-const db = createClient(url, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+// The database from docker-compose.yml. A hosted database has another name, so this never touches one.
+if (process.env.DB_HOST !== '127.0.0.1' || process.env.DB_NAME !== 'matcha') throw new Error('Not the local database from docker-compose.yml');
+const { pool, db } = await connect();
 
 const USERS = [
   ['you', 'คุณ', 'you.matcha', 'สายลาเต้ เริ่มหัดตีฟองเอง', 340],
@@ -56,47 +50,34 @@ const COMMENTS = [
 ];
 const FOLLOWS = [['you', 'mint'], ['you', 'ploy'], ['mint', 'ploy'], ['lin', 'mint'], ['ploy', 'nam'], ['jj', 'lin'], ['boss', 'you'], ['nam', 'you']];
 
-const must = ({ error, data }, what) => {
-  if (error) throw new Error(`${what}: ${error.message}`);
-  return data;
-};
-
-const ids = {};
-for (const [key, name, handle, bio, hue] of USERS) {
-  const email = `${key}@matcha.test`;
-  const existing = must(await db.auth.admin.listUsers({ perPage: 200 }), 'list users').users.find((u) => u.email === email);
-  const user = existing ?? must(await db.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true, user_metadata: { handle, display_name: name } }), `create ${email}`).user;
-  ids[key] = user.id;
-  must(await db.from('profiles').update({ handle, display_name: name, bio, hue }).eq('id', user.id), `profile ${handle}`);
-}
-
-const userIds = Object.values(ids);
-must(await db.from('reviews').delete().in('user_id', userIds), 'clear reviews');
-must(await db.from('follows').delete().in('follower_id', userIds), 'clear follows');
-
 const now = Date.now();
+const hoursAgo = (h) => new Date(now - h * 3600e3);
+
+// Demo accounts are replaced; their reviews, likes, comments and follows go with them.
+await db.delete(users).where(inArray(users.email, USERS.map(([key]) => `${key}@matcha.test`)));
+const password_hash = await hashPassword(DEMO_PASSWORD);
+const ids = Object.fromEntries(USERS.map(([key]) => [key, crypto.randomUUID()]));
+await db.insert(users).values(USERS.map(([key, display_name, handle, bio, hue]) => ({ id: ids[key], email: `${key}@matcha.test`, password_hash, handle, display_name, bio, hue })));
+
+// REVIEWS is ordered newest first; COMMENTS refers to it by position.
 const rows = REVIEWS.map((r) => ({
-  user_id: ids[r.u], kind: r.kind, name: r.name, menu: r.menu, drink: r.drink, price: r.price, link: r.link,
+  id: crypto.randomUUID(), user_id: ids[r.u], kind: r.kind, name: r.name, menu: r.menu, drink: r.drink, price: r.price, link: r.link,
   umami: r.s[0], strong: r.s[1], aroma: r.s[2], color: r.s[3], value: r.s[4],
   vibe: r.vibe ?? null, sweet: r.sweet ?? null, milk: r.milk ?? '', grade: r.grade ?? '', tags: r.tags ?? [],
-  body: r.body, tier: r.tier, created_at: new Date(now - r.ago * 3600e3).toISOString(),
+  body: r.body, tier: r.tier, created_at: hoursAgo(r.ago),
 }));
-const inserted = must(await db.from('reviews').insert(rows).select('id, user_id, created_at, umami, strong, aroma, color, value'), 'insert reviews')
-  .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+await db.insert(reviews).values(rows);
 
-const likes = [];
-inserted.forEach((r, i) => {
-  userIds.forEach((u, j) => { if (u !== r.user_id && (i + j) % 3 !== 0) likes.push({ user_id: u, review_id: r.id }); });
-});
-must(await db.from('likes').insert(likes), 'insert likes');
-must(await db.from('comments').insert(COMMENTS.map(([i, u, body], k) => ({ review_id: inserted[i].id, user_id: ids[u], body, created_at: new Date(now - (i * 3 + 1 - k * 0.1) * 3600e3).toISOString() }))), 'insert comments');
-must(await db.from('follows').insert(FOLLOWS.map(([a, b]) => ({ follower_id: ids[a], followee_id: ids[b] }))), 'insert follows');
+const likeRows = rows.flatMap((r, i) =>
+  Object.values(ids).filter((u, j) => u !== r.user_id && (i + j) % 3 !== 0).map((user_id) => ({ user_id, review_id: r.id })),
+);
+await db.insert(likes).values(likeRows);
+await db.insert(comments).values(COMMENTS.map(([i, u, body], k) => ({ review_id: rows[i].id, user_id: ids[u], body, created_at: hoursAgo(i * 3 + 1 - k * 0.1) })));
+await db.insert(follows).values(FOLLOWS.map(([a, b]) => ({ follower_id: ids[a], followee_id: ids[b] })));
 
 const avg = (r) => (r.umami + r.strong + r.aroma + r.color + r.value) / 5;
-const mine = inserted.filter((r) => r.user_id === ids.you).sort((a, b) => avg(b) - avg(a));
-must(await db.from('top_lists').upsert([
-  { user_id: ids.you, n: 3, review_ids: mine.slice(0, 3).map((r) => r.id) },
-  { user_id: ids.you, n: 5, review_ids: mine.slice(0, 5).map((r) => r.id) },
-]), 'top lists');
+const mine = rows.filter((r) => r.user_id === ids.you).sort((a, b) => avg(b) - avg(a)).map((r) => r.id);
+await db.insert(topLists).values([3, 5].map((n) => ({ user_id: ids.you, n, review_ids: mine.slice(0, n) })));
 
-console.log(`Seeded ${USERS.length} users, ${inserted.length} reviews, ${likes.length} likes. Demo login: you@matcha.test`);
+await pool.end();
+console.log(`Seeded ${USERS.length} users, ${rows.length} reviews, ${likeRows.length} likes. Demo login: you@matcha.test`);
