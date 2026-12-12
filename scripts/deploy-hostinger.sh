@@ -9,19 +9,9 @@ POLL_SECONDS="${POLL_SECONDS:-10}"
 
 fail() { echo "::error::$*"; exit 1; }
 
-for name in DEPLOY_DOMAIN HOSTINGER_API_TOKEN NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+for name in DEPLOY_DOMAIN HOSTINGER_API_TOKEN DB_NAME DB_USER DB_PASSWORD; do
   [ -n "${!name:-}" ] || fail "$name is not set. See the Deploy section in README.md."
 done
-case "$NEXT_PUBLIC_SUPABASE_URL" in
-  https://*) ;;
-  *) fail "NEXT_PUBLIC_SUPABASE_URL must be the https URL of the hosted Supabase project." ;;
-esac
-# These values end up in every visitor's browser, so a server key must never get through.
-role=$(jq -rRn --arg k "$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
-  '$k | split(".")[1] // "" | gsub("-";"+") | gsub("_";"/") | (try (@base64d | fromjson | .role) catch "") // ""')
-case "$role:$NEXT_PUBLIC_SUPABASE_ANON_KEY" in
-  service_role:* | *:sb_secret_*) fail "NEXT_PUBLIC_SUPABASE_ANON_KEY holds a secret key. Use the anon or publishable key." ;;
-esac
 
 SITE_URL="${DEPLOY_SITE_URL:-https://$DEPLOY_DOMAIN}"
 SHA=$(git rev-parse HEAD)
@@ -41,9 +31,8 @@ api() { # api METHOD PATH [curl args...]
 }
 
 echo "Packing ${SHA:0:7}"
+# The archive is uploaded into the web root, so it must never contain a secret.
 cat > "$WORK/.env.production" <<ENV
-NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 NEXT_PUBLIC_SITE_URL=https://$DEPLOY_DOMAIN
 ENV
 echo "$SHA" > "$WORK/version.txt"
@@ -51,7 +40,7 @@ ARCHIVE=deploy.zip
 git archive --format=zip -o "$WORK/$ARCHIVE" \
   --add-file="$WORK/.env.production" \
   --prefix=public/ --add-file="$WORK/version.txt" --prefix= \
-  HEAD -- . ':!prototype' ':!supabase' ':!.github'
+  HEAD -- . ':!prototype' ':!.github' ':!tests' ':!docker-compose.yml'
 
 echo "Finding $DEPLOY_DOMAIN"
 username=$(api GET "/websites?domain=$DEPLOY_DOMAIN" |
@@ -96,13 +85,22 @@ if [ "$state" != completed ]; then
   fail "The build ended as: $state"
 fi
 
+echo "Setting the database connection"
+# Replaces every environment variable of the site, then Hostinger restarts the app.
+jq -n '{env_vars: [{key: "DB_HOST", value: (env.DB_HOST // "" | if . == "" then "localhost" else . end)},
+  {key: "DB_NAME", value: env.DB_NAME}, {key: "DB_USER", value: env.DB_USER}, {key: "DB_PASSWORD", value: env.DB_PASSWORD}]}' |
+  api PUT "$site/settings/env" -H 'Content-Type: application/json' --data @- > /dev/null
+
 echo "Checking $SITE_URL"
 for _ in $(seq 18); do
   live=$(curl -sS --max-time 15 "$SITE_URL/version.txt?v=$SHA" || true)
-  if [ "$live" = "$SHA" ] && page=$(curl -sS --fail --max-time 15 "$SITE_URL/?v=$SHA") && [[ $page == *"Matcha Rank"* ]]; then
+  # /api/health answers only after the app has reached the database and migrated it.
+  health=$(curl -sS --max-time 60 "$SITE_URL/api/health" || true)
+  if [ "$live" = "$SHA" ] && [ "$health" = '{"ok":true}' ]; then
     echo "Live: ${SHA:0:7} at $SITE_URL"
     exit 0
   fi
   sleep "$POLL_SECONDS"
 done
-fail "The build finished, but $SITE_URL is not serving ${SHA:0:7}."
+[ "$live" = "$SHA" ] || fail "The build finished, but $SITE_URL is not serving ${SHA:0:7}."
+fail "${SHA:0:7} is live, but it cannot use the database. Check DB_NAME, DB_USER and DB_PASSWORD."
