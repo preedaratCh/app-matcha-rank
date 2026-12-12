@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matcha Rank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1e4,#1d1712);--card:light-dark(#fffdf7,#28201a);--panel:light-dark(#ece4d2,#342b23);
+--ink:light-dark(#2e2a20,#f2e9db);--mute:light-dark(#756d5c,#b9aa92);--line:light-dark(#e3d9c4,#40352b);
+--sage:light-dark(#b8c78f,#8fa266);--green:light-dark(#5d7b2f,#a9c27a);--btn:light-dark(#5d7b2f,#a9c27a);--btnInk:light-dark(#fff,#1d1712);
+--pink:#f2a7b8;--pinkInk:light-dark(#c2506b,#f5b5c4);--pinkBg:light-dark(#fbe3e9,#4a2e35);--yuzu:#f5e3a3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.logo{font-family:Mali,"IBM Plex Sans Thai",sans-serif;font-weight:700;line-height:1.15;margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+/* top */
+.top{background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.logo{display:flex;align-items:center;gap:8px;font-size:24px;text-decoration:none;margin-right:auto;color:var(--ink)}
+.logo svg{width:32px;height:32px}
+nav.tn{display:flex;gap:4px}
+nav.tn a{text-decoration:none;padding:8px 14px;border-radius:99px;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:500}
+nav.tn a.on{background:var(--panel);color:var(--ink)}
+.btn{border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+.pri{background:var(--btn);color:var(--btnInk)}
+.sec{background:var(--pinkBg);color:var(--pinkInk)}
+.ghost{background:var(--panel);color:var(--ink)}
+/* bottom nav */
+.bnav{position:fixed;inset:auto 0 0 0;display:none;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:30}
+.bnav a,.bnav button{flex:1;display:grid;place-items:center;gap:0;min-height:60px;font-size:13px;text-decoration:none;color:var(--mute);background:none;border:0;padding:6px 0}
+.bnav a.on{color:var(--green);font-weight:600}
+.bnav .plus span{width:48px;height:48px;border-radius:16px;background:var(--btn);color:var(--btnInk);display:grid;place-items:center}
+/* layout */
+main{padding-block:20px 72px}
+.view{display:none}.view.on{display:block}
+.cols{display:grid;grid-template-columns:minmax(0,600px) 320px;gap:40px;justify-content:center;align-items:start}
+aside{display:grid;gap:18px;position:sticky;top:84px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+.box h3{font-size:19px;margin-bottom:12px}
+/* stories */
+.stories{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.sto{flex:none;width:76px;background:none;border:0;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--ink)}
+.ring{width:72px;height:72px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#a3b86c,#f2a7b8)}
+.ring.seen{background:var(--line)}
+.ring span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:3px solid var(--bg);overflow:hidden}
+.ring svg{width:80%;height:80%}
+.sto em{font-style:normal;display:block;width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sto .add{background:var(--panel);color:var(--green)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;min-height:40px;font-weight:500}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;gap:8px;margin-bottom:16px}
+.search{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;min-height:44px;font-size:16px}
+select.chip{font-size:16px}
+/* posts */
+.feed{display:grid;gap:22px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.ph .who{background:none;border:0;padding:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;margin-right:auto}
+.ph .who b{display:block;line-height:1.2}
+.ph .who small{color:var(--mute);font-size:13px}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font:700 15px Mali,sans-serif;flex:none;width:36px;height:36px}
+.fol{border:0;background:var(--panel);border-radius:99px;padding:6px 14px;min-height:36px;font-weight:600;font-size:14px;color:var(--green)}
+.kind{font-size:13px;color:var(--mute);background:var(--panel);border-radius:99px;padding:3px 10px;flex:none}
+.pic{position:relative;aspect-ratio:1;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:hidden}
+.pic>svg{width:66%;height:auto}
+.pic>img{width:100%;height:100%;object-fit:cover}
+.stk{position:absolute;right:16px;bottom:16px;width:84px;height:84px;border-radius:50%;background:#fffdf7;border:4px solid #5d7b2f;display:grid;place-content:center;text-align:center;color:#5d7b2f;transform:rotate(-8deg);box-shadow:0 4px 14px rgba(46,42,32,.18)}
+.stk b{font:700 30px/1 Mali,sans-serif}
+.stk small{font-size:12px;color:#756d5c}
+.tb{position:absolute;top:14px;left:14px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 22px Mali,sans-serif;color:#2e2a20}
+.burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.burst svg{width:120px;height:120px;fill:#fff;filter:drop-shadow(0 4px 12px rgba(0,0,0,.25));animation:pop .7s ease forwards}
+@keyframes pop{0%{transform:scale(0);opacity:0}25%{transform:scale(1.15);opacity:1}60%{transform:scale(1)}100%{transform:scale(1);opacity:0}}
+.pb{padding:6px 16px 16px;display:grid;gap:6px}
+.acts{display:flex;gap:2px;margin-left:-10px}
+.acts button{background:none;border:0;border-radius:99px;min-height:44px;min-width:44px;padding:6px 10px;display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.acts button:hover{background:var(--panel)}
+.acts .liked{color:var(--pinkInk)}
+.acts .liked svg{fill:currentColor}
+.acts .sh{margin-left:auto}
+.post h3{font-size:22px}
+.meta{margin:0;color:var(--mute);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{border:0;background:var(--panel);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:14px;min-height:30px}
+.tag.v{background:var(--pinkBg);color:var(--pinkInk)}
+.tx{margin:0}
+.lk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--pinkInk);text-decoration:none;font-weight:600;max-width:100%}
+.lk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk svg{width:16px;height:16px}
+.more{background:none;border:0;padding:4px 0;color:var(--mute);text-align:left;min-height:36px}
+/* side */
+.me{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin-bottom:14px}
+.stats b{display:block;font:700 24px Mali,sans-serif}
+.stats span{font-size:13px;color:var(--mute)}
+.box .btn{width:100%;margin-top:8px}
+.hot{display:grid;gap:10px}
+.hot button{display:grid;grid-template-columns:28px 48px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:0;padding:0;text-align:left}
+.hot svg{width:48px;height:48px}
+.hot em{font:700 20px Mali,sans-serif;font-style:normal;color:var(--mute)}
+.hot b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.hot span{font:700 18px Mali,sans-serif;color:var(--green)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.proto{font-size:13px;color:var(--mute);margin:18px 0 0}
+/* ranking */
+.head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.head h2{font-size:30px;margin-right:auto}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;background:var(--panel);border-radius:28px;padding:20px 20px 0;margin-bottom:20px;overflow:hidden}
+.pod>div{text-align:center}
+.pod .c{width:min(100%,170px);aspect-ratio:1;margin:0 auto -4px;display:block}
+.pod .c svg{width:100%;height:100%}
+.pod .st{background:var(--card);border-radius:20px 20px 0 0;padding:12px 8px 18px}
+.pod .st b{font:700 30px Mali,sans-serif;display:block;color:var(--green)}
+.pod .st span{font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .st small{font-size:13px;color:var(--mute)}
+.pod>div:nth-child(2) .st{padding-top:38px}
+.md{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font:700 17px Mali,sans-serif;color:#2e2a20;font-style:normal}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:36px 64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 16px 10px 12px}
+.row .n{font:700 24px Mali,sans-serif;text-align:center;color:var(--mute)}
+.row .cv{width:64px;height:64px;border-radius:16px;display:grid;place-items:center}
+.row .cv svg{width:52px;height:52px}
+.row h3{font-size:18px}
+.row p{margin:2px 0 6px;font-size:14px;color:var(--mute)}
+.row .b{height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.row .b i{display:block;height:100%;background:var(--sage);border-radius:4px}
+.row .v{font:700 26px Mali,sans-serif;color:var(--green);text-align:right}
+.row .v small{display:block;font:500 13px "IBM Plex Sans Thai",sans-serif;color:var(--pinkInk)}
+/* tier */
+.seg{display:flex;background:var(--panel);border-radius:99px;padding:4px;gap:4px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;border-radius:99px;min-height:40px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(46,42,32,.14)}
+.modes{max-width:440px}
+.hint{color:var(--mute);margin:0 0 14px}
+.tier{display:grid;gap:8px;user-select:none;-webkit-user-select:none}
+.tr{display:grid;grid-template-columns:72px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:118px}
+.tr>b{display:grid;place-items:center;font:700 34px Mali,sans-serif;color:#2e2a20}
+.tr.pool>b{font-size:15px;background:var(--panel);color:var(--mute);text-align:center;padding:6px}
+.dz{display:flex;flex-wrap:wrap;gap:8px;padding:10px;align-content:flex-start}
+.tr.hot{outline:3px dashed var(--pinkInk);outline-offset:-3px}
+.ti{width:96px;border-radius:16px;padding:6px 4px;text-align:center;background:var(--panel);touch-action:none;cursor:grab;border:2px solid transparent}
+.ti svg,.ti img{width:64px;height:64px;display:block;margin:0 auto;border-radius:12px;object-fit:cover;pointer-events:none}
+.ti span{font-size:13px;line-height:1.25;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ti.sel{border-color:var(--pinkInk)}
+.ghost-i{position:fixed;pointer-events:none;z-index:99;opacity:.92;transform:rotate(-4deg) scale(1.05);box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.sv{align-self:center;display:grid;gap:2px;padding-left:6px}
+.sv b{font:700 19px Mali,sans-serif}
+.sv span{color:var(--mute);font-size:14px}
+/* profile */
+.pfh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;background:var(--panel);border-radius:28px;padding:24px;margin-bottom:24px}
+.pfh .ghost{background:var(--card);border:1.5px solid var(--line)}
+.pfh h1{font-size:clamp(28px,4vw,40px)}
+.pfh .h{color:var(--mute);margin:0}
+.pfh p{margin:6px 0}
+.pst{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 12px}
+.pst b{font:700 20px Mali,sans-serif}
+.pf h2{font-size:22px;margin:22px 0 12px}
+.pin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px;text-align:left;display:grid;gap:4px}
+.pv{position:relative;aspect-ratio:1;border-radius:16px;display:grid;place-items:center;overflow:hidden}
+.pv svg{width:72%}.pv img{width:100%;height:100%;object-fit:cover}
+.pv .md{position:absolute;top:8px;left:8px}
+.pc b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc small{color:var(--green);font-weight:600}
+.bdg{display:flex;flex-wrap:wrap;gap:8px}
+.bd{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--sage);border-radius:99px;padding:6px 14px 6px 8px;font-weight:500}
+.bd svg{width:24px;height:24px}
+.bd small{color:var(--mute);font-weight:400}
+.bd.off{opacity:.5;border-style:dashed;border-color:var(--line)}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gi{position:relative;aspect-ratio:1;border:0;border-radius:14px;display:grid;place-items:center;overflow:hidden;padding:0}
+.gi svg{width:70%}.gi img{width:100%;height:100%;object-fit:cover}
+.gs{position:absolute;right:8px;bottom:8px;background:#fffdf7;color:#5d7b2f;border-radius:99px;padding:1px 9px;font:700 15px Mali,sans-serif}
+/* dialogs */
+dialog{border:0;border-radius:28px;padding:0;background:var(--bg);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(29,23,18,.55)}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.dh h2{font-size:22px;margin-right:auto}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);font-size:22px;line-height:1}
+.db{padding:18px 20px 22px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label,.lb{display:grid;gap:6px;font-weight:500;font-size:15px}
+.in{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:10px 14px;font-size:16px;min-height:46px;width:100%}
+textarea.in{min-height:84px;resize:vertical}
+.drop{border:2px dashed var(--line);border-radius:20px;display:grid;place-items:center;min-height:150px;text-align:center;color:var(--mute);cursor:pointer;overflow:hidden;position:relative;background:var(--card)}
+.drop img{width:100%;max-height:240px;object-fit:cover}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sl{display:grid;grid-template-columns:120px minmax(0,1fr) 36px;gap:10px;align-items:center;font-weight:500}
+.sl output{font:700 18px Mali,sans-serif;color:var(--green);text-align:right}
+input[type=range]{accent-color:#7f9b45;width:100%;height:32px}
+.pick{display:flex;gap:6px;flex-wrap:wrap}
+.pick button{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:500}
+.pick button.on{background:var(--btn);border-color:var(--btn);color:var(--btnInk)}
+.tsel button{width:48px;height:48px;border-radius:14px;border:2px solid transparent;padding:0;font:700 20px Mali,sans-serif;color:#2e2a20}
+.tsel button.on{border-color:var(--ink);background-clip:padding-box}
+.fs{display:grid;gap:16px;margin-bottom:16px}
+.sub{font-size:13px;color:var(--mute);font-weight:400}
+/* detail */
+.dv{aspect-ratio:16/10;border-radius:22px;display:grid;place-items:center;overflow:hidden;position:relative;margin-bottom:14px}
+.dv svg{height:86%;width:auto}.dv img{width:100%;height:100%;object-fit:cover}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.facts div{background:var(--panel);border-radius:16px;padding:8px 12px}
+.facts small{display:block;color:var(--mute);font-size:13px}
+.facts b{font-weight:600}
+.bars{display:grid;gap:8px;margin:12px 0}
+.bars div{display:grid;grid-template-columns:120px minmax(0,1fr) 32px;gap:10px;align-items:center;font-size:15px}
+.bars i{height:10px;border-radius:5px;background:var(--panel);overflow:hidden;display:block}
+.bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--sage);border-radius:5px}
+.bars .vb i::after{background:var(--pink)}
+.bars b{font:700 16px Mali,sans-serif;text-align:right}
+.cm{display:grid;gap:12px;margin:16px 0}
+.cm>div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px}
+.cm p{margin:0;background:var(--card);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:8px 12px}
+.cm small{color:var(--mute);font-size:13px}
+.cf{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+.cf .in{flex:1}
+/* share */
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.prev{background:var(--panel);border-radius:20px;padding:12px;display:grid;place-items:center}
+.prev img{max-width:100%;max-height:58dvh;border-radius:12px;display:block;box-shadow:0 8px 24px rgba(46,42,32,.2)}
+.dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(0,0,0,.15)}
+.copy{display:flex;gap:8px;margin-bottom:14px}
+.copy .in{flex:1;font-size:15px}
+.soc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.soc a{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-decoration:none;font-weight:500;min-height:48px}
+.soc i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 14px Mali,sans-serif;font-style:normal;flex:none}
+.ig{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;font-size:15px}
+.ig b{display:block;margin-bottom:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;z-index:200;transition:transform .25s;font-weight:500;max-width:calc(100vw - 32px)}
+.toast.on{transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:20px}
+@media(max-width:960px){.cols{grid-template-columns:minmax(0,600px)}aside{display:none}.share{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.bnav{display:flex}.top nav.tn,.top .newb{display:none}body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}.toast{bottom:90px}footer{display:none}}
+@media(max-width:600px){
+  dialog{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:26px 26px 0 0;max-height:92dvh}
+  .g2{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row{grid-template-columns:26px 48px minmax(0,1fr) auto;gap:10px}.row .cv{width:48px;height:48px}.row .cv svg{width:40px;height:40px}
+  .tr{grid-template-columns:52px minmax(0,1fr)}.ti{width:80px}.soc{grid-template-columns:minmax(0,1fr)}
+  .pfh{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center}.pst{justify-content:center}
+  .pin{gap:8px}.pc{padding:6px}.sl,.bars div{grid-template-columns:96px minmax(0,1fr) 32px}
+  .post{border-radius:22px}.wrap.m0{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.burst svg{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#feed"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#a3b86c"/><path d="M16 6 Q26 15 16 27 Q6 15 16 6Z" fill="#fffdf7"/><path d="M16 10 V24" stroke="#a3b86c" stroke-width="1.6"/></svg>Matcha Rank</a>
+  <nav class="tn"><a href="#feed" data-v="feed">ฟีด</a><a href="#ranking" data-v="ranking">อันดับรวม</a><a href="#tier" data-v="tier">ลิสต์ของฉัน</a><a href="#me" data-v="me">โปรไฟล์</a></nav>
+  <button class="btn pri newb" type="button" data-act="new"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เขียนรีวิว</button>
+</div></header>
+
+<main class="wrap m0">
+  <section class="view" id="v-feed">
+    <div class="cols">
+      <div>
+        <div class="stories" id="stories"></div>
+        <div class="tools"><input class="search" id="q" type="search" placeholder="ค้นหาร้าน เมนู แท็ก…" aria-label="ค้นหา"><select class="chip" id="sort" aria-label="เรียงตาม"><option value="new">ล่าสุด</option><option value="top">คะแนนสูง</option><option value="hot">ฮอตสุด</option></select></div>
+        <div class="chips" id="kinds"></div>
+        <div class="feed" id="feed"></div>
+        <p class="proto">ข้อมูลในหน้านี้เป็นตัวอย่างสำหรับต้นแบบ ร้าน ผู้ใช้ และคอมเมนต์ไม่ใช่ของจริง</p>
+      </div>
+      <aside id="side"></aside>
+    </div>
+  </section>
+
+  <section class="view" id="v-ranking">
+    <div class="head"><h2>อันดับรวมจากทุกคน</h2></div>
+    <div class="pod" id="pod"></div>
+    <div class="chips" id="rkinds"></div>
+    <div class="rows" id="rank"></div>
+    <p class="proto">คะแนนเฉลี่ยจากทุกรีวิวในต้นแบบนี้ (ข้อมูลตัวอย่าง)</p>
+  </section>
+
+  <section class="view" id="v-tier">
+    <div class="head"><h2 id="listTitle">Tier list ของฉัน</h2><button class="btn pri" id="tierShare" type="button">แชร์เป็นรูป</button></div>
+    <div class="seg modes" id="modeSeg"><button type="button" data-m="tier" class="on">Tier S–D</button><button type="button" data-m="top3">Top 3</button><button type="button" data-m="top5">Top 5</button></div>
+    <p class="hint" id="hint"></p>
+    <div class="tier" id="tier"></div>
+  </section>
+
+  <section class="view pf" id="v-profile"></section>
+</main>
+<footer><div class="wrap">Matcha Rank · ต้นแบบสำหรับทดลอง UX ยังไม่เชื่อมฐานข้อมูลจริง ข้อมูลที่เพิ่มจะเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</div></footer>
+
+<nav class="bnav" aria-label="เมนูหลัก">
+  <a href="#feed" data-v="feed"><svg class="i" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>ฟีด</a>
+  <a href="#ranking" data-v="ranking"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8"/></svg>อันดับ</a>
+  <button type="button" class="plus" data-act="new" aria-label="เขียนรีวิว"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <a href="#tier" data-v="tier"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>ลิสต์</a>
+  <a href="#me" data-v="me"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>ฉัน</a>
+</nav>
+
+<dialog id="dRev">
+  <div class="dh"><h2>เขียนรีวิวมัทฉะ</h2><button class="x" type="button" data-close aria-label="ปิด">×</button></div>
+  <form class="db" id="fRev">
+    <div class="seg" id="kindSeg"><button type="button" data-k="cafe" class="on">ร้าน / เมนู</button><button type="button" data-k="powder">ผงมัทฉะ (ชงเอง)</button></div>
+    <div class="fs">
+      <label class="drop"><span id="dropTxt"></span><input type="file" id="photo" accept="image/*"></label>
+      <div class="g2">
+        <label><span id="nameL">ชื่อร้าน</span><input class="in" id="fName" required></label>
+        <label><span id="menuL">เมนูที่สั่ง</span><input class="in" id="fMenu"></label>
+        <label>ประเภท<select class="in" id="fDrink"></select></label>
+        <label>ราคา (บาท)<input class="in" id="fPrice" type="number" min="0" inputmode="numeric" placeholder="120"></label>
+      </div>
+      <div class="lb" id="gradeRow" hidden>เกรดผง<div class="pick" id="gradePick"></div></div>
+      <div class="g2">
+        <div class="lb">ความหวาน<div class="pick" id="sweetPick"></div></div>
+        <label>นมที่ใช้<select class="in" id="fMilk"></select></label>
+      </div>
+      <div class="fs" id="sliders" style="margin:0"></div>
+      <div class="lb">แท็กรสชาติ <span class="sub">เลือกได้สูงสุด 4</span><div class="pick" id="tagPick"></div></div>
+      <label>ลิงก์ร้านหรือที่ซื้อ (Google Maps, IG, TikTok, Shopee…)<input class="in" id="fLink" type="url" placeholder="https://"></label>
+      <label>รีวิวสั้นๆ<textarea class="in" id="fText" maxlength="240" placeholder="ฟองนุ่มไหม ขมแค่ไหน คุ้มหรือเปล่า"></textarea></label>
+      <div class="lb">จัดเข้า tier ไหนของคุณ<div class="pick tsel" id="tsel"></div></div>
+    </div>
+    <button class="btn pri" type="submit" style="width:100%">โพสต์แล้วไปแชร์</button>
+  </form>
+</dialog>
+
+<dialog id="dDet">
+  <div class="dh"><div id="detWho" style="margin-right:auto"></div><button class="x" type="button" data-close aria-label="ปิด">×</button></div>
+  <div class="db" id="detBody"></div>
+</dialog>
+
+<dialog id="dShare">
+  <div class="dh"><h2 id="shTitle">แชร์ไปอวด</h2><button class="x" type="button" data-close aria-label="ปิด">×</button></div>
+  <div class="db share">
+    <div>
+      <div class="seg" id="fmtSeg"><button type="button" data-f="story" class="on">Story 9:16</button><button type="button" data-f="lemon8">Lemon8 3:4</button><button type="button" data-f="post">โพสต์ 4:5</button></div>
+      <div class="prev"><img id="shImg" alt="การ์ดสำหรับแชร์"></div>
+    </div>
+    <div>
+      <div class="lb" style="margin-bottom:6px">ธีมการ์ด</div>
+      <div class="seg" id="themeSeg"><button type="button" data-t="oat" class="on"><span class="dot" style="background:#f6f1e4"></span>โอ๊ต</button><button type="button" data-t="matcha"><span class="dot" style="background:#62803a"></span>มัทฉะ</button><button type="button" data-t="berry"><span class="dot" style="background:#f8d3db"></span>สตรอว์เบอร์รี่</button></div>
+      <div class="lb" style="margin-bottom:6px">ลิงก์</div>
+      <div class="copy"><input class="in" id="shUrl" readonly aria-label="ลิงก์"><button class="btn ghost" id="copyBtn" type="button">คัดลอก</button></div>
+      <div class="soc" id="soc"></div>
+      <div class="ig"><b>ลง IG Story, TikTok หรือ Lemon8</b>แตะค้าง (หรือคลิกขวา) ที่รูปเพื่อบันทึก แล้วอัปโหลดในแอป ในเว็บจริงปุ่มนี้จะเปิดเมนูแชร์ของมือถือ ส่งรูปเข้าแอปได้ในแตะเดียว</div>
+      <p class="note">ลิงก์ในต้นแบบเป็นลิงก์ตัวอย่าง ยังเปิดไม่ได้จริง</p>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const SITE='matcharank.example',HR=3600e3,NOW=Date.now();
+const SK=['umami','strong','aroma','color','value'];
+const SL={umami:'อูมามิ',strong:'ความเข้ม',aroma:'กลิ่นหอม',color:'สีสวย',value:'ความคุ้ม',vibe:'บรรยากาศ/มุมถ่ายรูป'};
+const DR={latte:'มัทฉะลาเต้',usucha:'อุสึฉะ (ตีฟอง)',koicha:'โคอิฉะ (เข้มข้น)',strawberry:'สตรอว์เบอร์รี่มัทฉะ',dirty:'เดอร์ตี้มัทฉะ',coconut:'มัทฉะมะพร้าว',yuzu:'มัทฉะยูสุ',hojicha:'โฮจิฉะลาเต้',powder:'ผงมัทฉะ'};
+const BGD={latte:'#e3ead0',usucha:'#e6e8d4',koicha:'#dde4c9',strawberry:'#f8dde3',dirty:'#ece1d3',coconut:'#eef0e1',yuzu:'#f8edc4',hojicha:'#efe1cf',powder:'#e3ead0'};
+const TAGS=['ครีมมี่','อูมามิ','นัตตี้','หอมหญ้า','ขมปลาย','ฟองนุ่ม','เข้มข้น','สดชื่น','หวานกำลังดี','หวานไป','ถ่ายรูปสวย','นั่งทำงานได้','คุ้มราคา'];
+const MILK=['นมวัว','นมโอ๊ต','นมอัลมอนด์','นมถั่วเหลือง','นมมะพร้าว','ไม่ใส่นม'];
+const SWEET=[0,25,50,75,100];
+const GRADE=['Ceremonial','Premium','Culinary'];
+const TIERS=['S','A','B','C','D'];
+const TC={S:'#f2a7b8',A:'#f6c48f',B:'#f5e3a3',C:'#c5d59c',D:'#bcd3dc'};
+const MEDAL=['#f2cf6b','#d9dde0','#e7b48a','#dfe6c9','#dfe6c9'];
+const GREENS=['#a9a660','#99a852','#8aa747','#7ba43d','#6c9e34'];
+const USERS={
+  me:{n:'คุณ',h:'you.matcha',hue:340,bio:'สายลาเต้ เริ่มหัดตีฟองเอง',fl:42,fg:12},
+  mint:{n:'มิ้นท์',h:'mintmatcha',hue:95,bio:'ตระเวนร้านมัทฉะทุกเสาร์อาทิตย์',fl:1240,fg:180},
+  lin:{n:'ลิน',h:'latte.lin',hue:20,bio:'ชอบเมนูสีสวย ถ่ายรูปขึ้น',fl:860,fg:301},
+  ploy:{n:'พลอย',h:'tea.ploy',hue:200,bio:'สายเพียว อุสึฉะคือชีวิต',fl:2310,fg:95},
+  boss:{n:'บอส',h:'boss.drinks',hue:265,bio:'กาแฟเช้า มัทฉะบ่าย',fl:430,fg:210},
+  nam:{n:'น้ำ',h:'nam.chaa',hue:160,bio:'ชงเองที่บ้าน รีวิวผงทุกตัวที่ซื้อ',fl:975,fg:66},
+  jj:{n:'เจเจ',h:'jj.sip',hue:45,bio:'งบน้อยแต่อยากกินของดี',fl:310,fg:402}
+};
+const R=(id,u,kind,name,menu,drink,price,link,s,text,tier,likes,ago,x)=>({id,u,kind,name,menu,drink,price,link,s:Object.fromEntries(SK.map((k,i)=>[k,s[i]])),text,tier,likes,ts:NOW-ago*HR,sweet:x.sw??null,milk:x.mk||'',tags:x.tg||[],vibe:x.vb??null,grade:x.gr||''});
+const SEED=[
+R('k1','mint','cafe','Kumo Matcha Bar','Iced matcha latte (Uji)','latte',145,'https://maps.google.com/?q=Kumo+Matcha+Bar',[4.5,4,4.5,5,3.5],'ฟองนุ่ม อูมามิชัด ไม่ขมปลาย แต่ราคาแรงไปนิด',null,128,2,{sw:25,mk:'นมโอ๊ต',tg:['ครีมมี่','อูมามิ','ฟองนุ่ม'],vb:4.5}),
+R('k2','lin','cafe','บ้านชาเขียวริมคลอง','Strawberry matcha','strawberry',95,'https://instagram.com/',[3.5,3,3.5,5,4.5],'สตรอว์เบอร์รี่โฮมเมดหวานอมเปรี้ยว ถ่ายรูปขึ้นมาก',null,86,5,{sw:50,mk:'นมวัว',tg:['ถ่ายรูปสวย','หวานกำลังดี'],vb:5}),
+R('k3','ploy','cafe','Shizuku Tea House','Usucha + วากาชิ','usucha',180,'https://maps.google.com/?q=Shizuku+Tea+House',[5,4.5,5,4.5,3],'ตีฟองเนียนมาก รสสะอาด สายเพียวต้องลอง',null,203,9,{sw:0,mk:'ไม่ใส่นม',tg:['อูมามิ','ฟองนุ่ม','หอมหญ้า'],vb:4}),
+R('k4','mint','powder','Midori Ceremonial No.1','ผง 30 g ชงเอง','powder',690,'https://shopee.co.th/',[4.5,4,4.5,5,3.5],'ร่อนก่อนตีแล้วฟองขึ้นง่าย สีเขียวสด',null,64,14,{sw:0,mk:'ไม่ใส่นม',tg:['หอมหญ้า','อูมามิ'],gr:'Ceremonial'}),
+R('k5','boss','cafe','Green Hour Café','Dirty matcha','dirty',120,'',[3.5,4.5,4,3.5,4],'กาแฟกับมัทฉะไม่ตีกัน ตื่นทั้งวัน',null,41,20,{sw:25,mk:'นมวัว',tg:['เข้มข้น','นั่งทำงานได้'],vb:4}),
+R('k6','nam','cafe','Hanare Matcha','Koicha','koicha',260,'https://maps.google.com/?q=Hanare+Matcha',[5,5,4.5,4,2.5],'เข้มข้นแบบหนืด ไม่ขม แต่แก้วเล็กมาก',null,152,26,{sw:0,mk:'ไม่ใส่นม',tg:['เข้มข้น','อูมามิ'],vb:4.5}),
+R('k7','jj','cafe','Sunny Side Kiosk','Coco matcha','coconut',75,'',[3,2.5,3.5,3.5,5],'ถูกและดี กินได้ทุกวันทำงาน',null,33,30,{sw:75,mk:'นมมะพร้าว',tg:['คุ้มราคา','หวานไป'],vb:2.5}),
+R('k8','ploy','powder','Hoshino Latte Grade','ผง 100 g ชงเอง','powder',420,'https://lazada.co.th/',[3.5,4,3.5,4,4.5],'เหมาะทำลาเต้ ใส่นมแล้วยังเขียวชัด',null,27,40,{sw:25,mk:'นมโอ๊ต',tg:['ครีมมี่','คุ้มราคา'],gr:'Premium'}),
+R('k9','lin','cafe','Hikari Roastery','Iced hojicha latte','hojicha',110,'',[4,3.5,5,3.5,4],'หอมคั่วเหมือนคาราเมล ไม่ขม สายไม่ชอบชาเขียวก็กินได้',null,58,33,{sw:25,mk:'นมวัว',tg:['นัตตี้','ครีมมี่'],vb:4}),
+R('k10','boss','cafe','Green Hour Café','Yuzu matcha sparkling','yuzu',130,'',[3.5,3.5,4.5,4.5,3.5],'เปรี้ยวสดชื่น ซ่าๆ เหมาะกับหน้าร้อนมาก',null,47,36,{sw:50,mk:'ไม่ใส่นม',tg:['สดชื่น','ถ่ายรูปสวย'],vb:4}),
+R('m1','me','cafe','Kumo Matcha Bar','Iced matcha latte','latte',145,'https://maps.google.com/?q=Kumo+Matcha+Bar',[4.5,4,4.5,5,3.5],'แก้วประจำ ไม่เคยผิดหวัง','S',18,50,{sw:25,mk:'นมโอ๊ต',tg:['ครีมมี่','ฟองนุ่ม'],vb:4.5}),
+R('m2','me','cafe','Shizuku Tea House','Usucha','usucha',180,'',[5,4.5,5,4.5,3],'ฟองดีที่สุดที่เคยกิน','S',24,70,{sw:0,mk:'ไม่ใส่นม',tg:['อูมามิ'],vb:4}),
+R('m3','me','cafe','บ้านชาเขียวริมคลอง','Strawberry matcha','strawberry',95,'',[3.5,3,4,5,4.5],'สวยและอร่อย','A',9,90,{sw:50,mk:'นมวัว',tg:['ถ่ายรูปสวย'],vb:5}),
+R('m4','me','powder','Midori Ceremonial No.1','ผงชงเอง','powder',690,'',[4.5,4,4.5,5,3],'ใช้ชงที่บ้านทุกเช้า','A',7,120,{sw:0,mk:'ไม่ใส่นม',tg:['หอมหญ้า'],gr:'Ceremonial'}),
+R('m5','me','cafe','Green Hour Café','Dirty matcha','dirty',120,'',[3.5,4,3.5,3,4],'กาแฟนำไปหน่อย','B',3,150,{sw:25,mk:'นมวัว',tg:['เข้มข้น'],vb:4}),
+R('m6','me','cafe','Sunny Side Kiosk','Coco matcha','coconut',75,'',[3,2,3,3,5],'หวานไป แต่ถูก','C',2,200,{sw:75,mk:'นมมะพร้าว',tg:['หวานไป','คุ้มราคา'],vb:2.5}),
+R('m7','me','cafe','Hanare Matcha','Koicha','koicha',260,'',[5,5,4.5,4,2.5],'ยังไม่แน่ใจว่าชอบ',null,1,220,{sw:0,mk:'ไม่ใส่นม',tg:['เข้มข้น'],vb:4.5})
+];
+const SEEDC={k1:[['lin','ร้านนี้ต้องไปให้ได้!',1],['ploy','ลองสั่งหวาน 25% ดีมาก',1.5]],k2:[['jj','สีสวยมาก ถ่ายรูปขึ้นจริง',3]],k3:[['nam','ชอบที่นี่เหมือนกัน ฟองดีจริง',6],['mint','รอบหน้าไปด้วยกัน',5]],k6:[['ploy','โคอิฉะที่นี่ดีที่สุดในเมืองแล้ว',20]]};
+
+/* state */
+const norm=r=>({...r,tags:r.tags||[],sweet:r.sweet??null,milk:r.milk||'',vibe:r.vibe??null,grade:r.grade||''});
+let st;
+try{st=JSON.parse(localStorage.getItem('mr-v1'))}catch(e){}
+if(!st||!Array.isArray(st.reviews))st={reviews:SEED.slice()};
+else{st.reviews=st.reviews.map(r=>{const s=SEED.find(x=>x.id===r.id);return s?{...s,tier:r.tier}:norm(r)});for(const s of SEED)if(!st.reviews.some(r=>r.id===s.id))st.reviews.push(s)}
+st.liked=st.liked||{};st.follow=st.follow||{mint:true,ploy:true};st.seen=st.seen||{};
+if(!st.comments){st.comments={};for(const[id,a]of Object.entries(SEEDC))st.comments[id]=a.map(([u,t,h])=>({u,t,ts:NOW-h*HR}))}
+const save=()=>{try{localStorage.setItem('mr-v1',JSON.stringify(st))}catch(e){toast('เก็บข้อมูลในเบราว์เซอร์ไม่ได้ (พื้นที่เต็ม)')}};
+const ui={kind:'all',rkind:'all',sort:'new',q:'',sel:null,mode:'tier',profile:'me'};
+
+/* helpers */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const avg=r=>SK.reduce((a,k)=>a+r.s[k],0)/SK.length;
+const f1=n=>(Math.round(n*10)/10).toFixed(1);
+const green=r=>GREENS[Math.max(0,Math.min(4,Math.round(r.s.color)-1))];
+const bgd=r=>BGD[r.drink]||'#e3ead0';
+const ago=ts=>{const h=(Date.now()-ts)/HR;return h<1?'เมื่อกี้':h<24?Math.floor(h)+' ชม.':Math.floor(h/24)+' วัน'};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+const safe=u=>/^https?:\/\//i.test(u||'')?u:'';
+const url=r=>`https://${SITE}/r/${r.id}`;
+const user=r=>USERS[r.u]||USERS.me;
+const ukey=r=>USERS[r.u]?r.u:'me';
+const av=(u,sz)=>`<span class="av" style="background:hsl(${u.hue} 45% 52%)${sz?`;width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px`:''}">${esc(u.n[0])}</span>`;
+const mine=()=>st.reviews.filter(r=>r.u==='me');
+if(!st.top){const m=mine().sort((a,b)=>avg(b)-avg(a));st.top={3:m.slice(0,3).map(r=>r.id),5:m.slice(0,5).map(r=>r.id)}}
+const I={
+  heart:'<svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  cm:'<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  share:'<svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6"/></svg>',
+  link:'<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  big:'<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11.5A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9C20 16 12 21 12 21z"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c5d59c"/><path d="M12 5Q18 11 12 19Q6 11 12 5Z" fill="#5d7b2f"/></svg>'
+};
+
+/* drawn cups */
+let cid=0;
+const svgw=i=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${i}</svg>`;
+function cup(d,g){
+  g=g||'#7fa83a';const k='c'+(++cid);
+  const sh='<ellipse cx="60" cy="112" rx="38" ry="5" fill="#3a3226" opacity=".13"/>';
+  if(d==='usucha'||d==='koicha'){
+    const foam=d==='usucha';
+    return svgw(`${sh}<path d="M12 58 Q14 108 60 108 Q106 108 108 58Z" fill="#4a3d34"/>
+<path d="M60 108 Q106 108 108 58 L88 58 Q86 100 60 108Z" fill="#2a211c" opacity=".5"/>
+<path d="M20 68 Q25 98 50 104" stroke="#8a7563" stroke-width="3" fill="none" stroke-linecap="round"/>
+<ellipse cx="60" cy="58" rx="48" ry="12" fill="#352b25"/><ellipse cx="60" cy="59" rx="43" ry="9.5" fill="${foam?g:'#3f6a1d'}"/>
+${foam?`<ellipse cx="56" cy="58" rx="30" ry="5.5" fill="#fff" opacity=".22"/><circle cx="44" cy="58" r="1.8" fill="#fff" opacity=".5"/><circle cx="66" cy="61" r="1.4" fill="#fff" opacity=".5"/><circle cx="76" cy="57" r="1.2" fill="#fff" opacity=".5"/>`:`<ellipse cx="46" cy="57" rx="16" ry="2.6" fill="#fff" opacity=".35"/>`}`);
+  }
+  if(d==='powder'){
+    return svgw(`${sh}<rect x="28" y="30" width="64" height="80" rx="7" fill="#4f6b2a"/>
+<rect x="72" y="30" width="20" height="80" rx="7" fill="#000" opacity=".18"/><rect x="33" y="34" width="5" height="72" rx="2" fill="#fff" opacity=".18"/>
+<rect x="25" y="16" width="70" height="20" rx="6" fill="#6b8a3a"/><rect x="25" y="16" width="70" height="6" rx="3" fill="#fff" opacity=".22"/>
+<circle cx="60" cy="72" r="19" fill="#fffdf7"/><path d="M60 58 Q72 70 60 86 Q48 70 60 58Z" fill="${g}"/><path d="M60 62 V82" stroke="#fffdf7" stroke-width="1.6"/>`);
+  }
+  const L={latte:[[34,64,g],[64,112,'#f5f0e2']],strawberry:[[34,58,g],[58,80,'#f7f1e6'],[80,112,'#f28aa0']],dirty:[[34,52,'#6b3f22'],[52,68,'#efe6d6'],[68,112,g]],coconut:[[34,66,g],[66,112,'#fbf8ee']],yuzu:[[34,60,g],[60,112,'#ffd45c']],hojicha:[[34,62,'#8a5634'],[62,112,'#eadccb']]}[d]||[[34,64,g],[64,112,'#f5f0e2']];
+  const P='M28 22 L92 22 L85 106 Q60 111 35 106Z';
+  return svgw(`${sh}<rect x="66" y="2" width="7" height="64" rx="3.5" fill="#f2a7b8" transform="rotate(14 69 34)"/>
+<defs><clipPath id="${k}"><path d="${P}"/></clipPath></defs>
+<path d="${P}" fill="#ffffff" opacity=".55"/>
+<g clip-path="url(#${k})">${L.map(([a,b,c])=>`<rect x="0" y="${a}" width="120" height="${b-a}" fill="${c}"/>`).join('')}
+${d==='yuzu'?'<circle cx="50" cy="88" r="12" fill="#fff3b8" stroke="#f2a81d" stroke-width="3"/><path d="M50 77v22M39 88h22M42 80l16 16M58 80l-16 16" stroke="#f2a81d" stroke-width="1.3"/><circle cx="70" cy="98" r="1.6" fill="#fff" opacity=".8"/><circle cx="64" cy="76" r="1.3" fill="#fff" opacity=".8"/><circle cx="76" cy="84" r="1.1" fill="#fff" opacity=".8"/>':''}
+<rect x="40" y="36" width="18" height="16" rx="4" fill="#fff" opacity=".5" transform="rotate(-12 49 44)"/><rect x="61" y="42" width="16" height="15" rx="4" fill="#fff" opacity=".45" transform="rotate(10 69 49)"/>
+<rect x="72" y="18" width="26" height="96" fill="#000" opacity=".07"/></g>
+<path d="${P}" fill="none" stroke="#6b6250" stroke-opacity=".4" stroke-width="2"/><path d="M33 28 L39 100" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="60" cy="22" rx="32" ry="3.6" fill="#fff" opacity=".55" stroke="#6b6250" stroke-opacity=".4" stroke-width="1.5"/>`);
+}
+const visual=r=>r.photo?`<img src="${esc(r.photo)}" alt="">`:cup(r.drink,green(r));
+
+/* badges */
+const BADGES=[
+  ['รีวิวแรก','เขียนรีวิวแรก',rs=>rs.length>=1],
+  ['นักตระเวน','ลอง 5 ร้านหรือผงขึ้นไป',rs=>new Set(rs.map(r=>r.name)).size>=5],
+  ['สายเพียว','รีวิวอุสึฉะหรือโคอิฉะ 2 แก้ว',rs=>rs.filter(r=>r.drink==='usucha'||r.drink==='koicha').length>=2],
+  ['สายสตรอว์เบอร์รี่','รีวิวสตรอว์เบอร์รี่มัทฉะ',rs=>rs.some(r=>r.drink==='strawberry')],
+  ['นักชงเอง','รีวิวผงมัทฉะ 2 ตัว',rs=>rs.filter(r=>r.kind==='powder').length>=2],
+  ['ทีมคั่ว','รีวิวโฮจิฉะ',rs=>rs.some(r=>r.drink==='hojicha')],
+  ['ตัวจริง','รีวิวครบ 10 แก้ว',rs=>rs.length>=10]
+];
+
+/* stories */
+function renderStories(){
+  const latest={};for(const r of st.reviews){if(r.u==='me')continue;if(!latest[r.u]||latest[r.u].ts<r.ts)latest[r.u]=r}
+  const list=Object.values(latest).sort((a,b)=>(!!st.seen[a.u]-!!st.seen[b.u])||b.ts-a.ts);
+  $('stories').innerHTML=`<button class="sto" type="button" data-act="new"><span class="ring seen"><span class="add">${'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'}</span></span><em>เพิ่มแก้ว</em></button>`+
+    list.map(r=>`<button class="sto" type="button" data-act="prof" data-u="${esc(r.u)}"><span class="ring ${st.seen[r.u]?'seen':''}"><span style="background:${bgd(r)}">${visual(r)}</span></span><em>${esc(user(r).h)}</em></button>`).join('');
+}
+/* feed */
+function post(r){
+  const u=user(r),k=ukey(r),a=avg(r),lk=safe(r.link),liked=!!st.liked[r.id],nc=(st.comments[r.id]||[]).length;
+  const meta=[r.menu||DR[r.drink],r.price?r.price+' บาท':'',r.sweet!=null?'หวาน '+r.sweet+'%':'',r.milk,r.grade].filter(Boolean).map(esc).join(' · ');
+  return `<article class="post"><div class="ph"><button class="who" type="button" data-act="prof" data-u="${k}">${av(u)}<span><b>${esc(u.n)}</b><small>@${esc(u.h)} · ${ago(r.ts)}</small></span></button>
+${k!=='me'&&!st.follow[k]?`<button class="fol" type="button" data-act="follow" data-u="${k}">ติดตาม</button>`:''}<span class="kind">${r.kind==='powder'?'ผงชงเอง':'ร้าน'}</span></div>
+<div class="pic" data-dbl="${esc(r.id)}" style="background:${bgd(r)}">${visual(r)}<span class="stk"><b>${f1(a)}</b><small>จาก 5</small></span>${r.u==='me'&&r.tier?`<span class="tb" style="background:${TC[r.tier]}">${r.tier}</span>`:''}</div>
+<div class="pb"><div class="acts"><button type="button" data-act="like" data-id="${esc(r.id)}" class="${liked?'liked':''}" aria-pressed="${liked}" aria-label="ถูกใจ">${I.heart}${r.likes+(liked?1:0)}</button><button type="button" data-act="det" data-id="${esc(r.id)}" data-c="1" aria-label="คอมเมนต์">${I.cm}${nc}</button><button type="button" class="sh" data-act="share" data-id="${esc(r.id)}">${I.share}แชร์</button></div>
+<h3>${esc(r.name)}</h3><p class="meta">${meta}</p>
+${r.tags.length?`<div class="tags">${r.tags.map(t=>`<button type="button" class="tag" data-act="tag" data-t="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
+${r.text?`<p class="tx">${esc(r.text)}</p>`:''}
+${lk?`<a class="lk" href="${esc(lk)}" target="_blank" rel="noopener noreferrer">${I.link}<span>${esc(host(lk))}</span></a>`:''}
+<button class="more" type="button" data-act="det" data-id="${esc(r.id)}">ดูคะแนนละเอียด${nc?` และคอมเมนต์ทั้ง ${nc} รายการ`:''}</button></div></article>`;
+}
+function renderFeed(){
+  const q=ui.q.trim().toLowerCase();
+  const list=st.reviews.filter(r=>(ui.kind==='all'||(ui.kind==='mine'?r.u==='me':ui.kind==='follow'?st.follow[r.u]:r.kind===ui.kind))&&(!q||[r.name,r.menu,r.text,user(r).h,DR[r.drink],...r.tags].join(' ').toLowerCase().includes(q)));
+  list.sort({new:(a,b)=>b.ts-a.ts,top:(a,b)=>avg(b)-avg(a),hot:(a,b)=>b.likes-a.likes}[ui.sort]);
+  $('feed').innerHTML=list.length?list.map(post).join(''):'<p class="hint">ไม่เจอรีวิวที่ตรงกัน</p>';
+  $('kinds').innerHTML=[['all','ทั้งหมด'],['follow','กำลังติดตาม'],['cafe','ร้าน / เมนู'],['powder','ผงชงเอง'],['mine','ของฉัน']].map(([k,t])=>`<button type="button" class="chip ${ui.kind===k?'on':''}" data-act="kind" data-k="${k}">${t}</button>`).join('');
+}
+function renderSide(){
+  const m=mine(),u=USERS.me,likes=m.reduce((a,r)=>a+r.likes,0),nb=BADGES.filter(b=>b[2](m)).length;
+  const tc={};for(const r of st.reviews)for(const t of r.tags)tc[t]=(tc[t]||0)+1;
+  const tops=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $('side').innerHTML=`<div class="box"><div class="me">${av(u,52)}<div><h3 style="margin:0">@${esc(u.h)}</h3><span style="color:var(--mute);font-size:14px">${nb} badge · ${esc(u.bio)}</span></div></div>
+<div class="stats"><div><b>${m.length}</b><span>รีวิว</span></div><div><b>${u.fl}</b><span>ผู้ติดตาม</span></div><div><b>${likes}</b><span>ไลก์</span></div></div>
+<button class="btn pri" type="button" data-act="sharetier">แชร์ Tier list</button><a class="btn ghost" href="#me">ดูโปรไฟล์ของฉัน</a></div>
+<div class="box"><h3>ฮิตสัปดาห์นี้</h3><div class="hot">${groups('all').slice(0,5).map((g,i)=>`<button type="button" data-act="tag" data-t="${esc(g.name)}"><em>${i+1}</em><span style="background:${BGD[g.drink]};border-radius:12px;display:grid;place-items:center">${cup(g.drink,g.g)}</span><b>${esc(g.name)}</b><span>${f1(g.a)}</span></button>`).join('')}</div></div>
+<div class="box"><h3>แท็กยอดนิยม</h3><div class="tags">${tops.map(([t,n])=>`<button type="button" class="tag" data-act="tag" data-t="${esc(t)}">#${esc(t)} <span class="sub">${n}</span></button>`).join('')}</div></div>`;
+}
+/* ranking */
+function groups(kind){
+  const m=new Map();
+  for(const r of st.reviews){if(kind!=='all'&&r.kind!==kind)continue;const g=m.get(r.name)||{name:r.name,kind:r.kind,drink:r.drink,g:green(r),sum:0,n:0,vs:0,vn:0,lk:''};g.sum+=avg(r);g.n++;if(r.vibe!=null){g.vs+=r.vibe;g.vn++}g.lk=g.lk||safe(r.link);m.set(r.name,g)}
+  return [...m.values()].map(g=>({...g,a:g.sum/g.n,v:g.vn?g.vs/g.vn:null})).sort((a,b)=>b.a-a.a||b.n-a.n);
+}
+function renderRank(){
+  $('rkinds').innerHTML=[['all','ทั้งหมด'],['cafe','ร้าน'],['powder','ผงชงเอง']].map(([k,t])=>`<button type="button" class="chip ${ui.rkind===k?'on':''}" data-act="rkind" data-k="${k}">${t}</button>`).join('');
+  $('rank').innerHTML=groups(ui.rkind).map((g,i)=>`<div class="row"><span class="n">${i+1}</span><span class="cv" style="background:${BGD[g.drink]}">${cup(g.drink,g.g)}</span><div><h3>${esc(g.name)}</h3><p>${g.kind==='powder'?'ผงชงเอง':'ร้าน'} · ${g.n} รีวิว${g.lk?` · <a class="lk" href="${esc(g.lk)}" target="_blank" rel="noopener noreferrer">${esc(host(g.lk))}</a>`:''}</p><div class="b"><i style="width:${g.a*20}%"></i></div></div><span class="v">${f1(g.a)}${g.v!=null?`<small>บรรยากาศ ${f1(g.v)}</small>`:''}</span></div>`).join('');
+  const top=groups('all').slice(0,3),ord=[[top[1],1],[top[0],0],[top[2],2]].filter(x=>x[0]);
+  $('pod').innerHTML=ord.map(([g,p])=>`<div><span class="c">${cup(g.drink,g.g)}</span><div class="st"><em class="md" style="background:${MEDAL[p]}">${p+1}</em><b>${f1(g.a)}</b><span>${esc(g.name)}</span><small>${g.n} รีวิว</small></div></div>`).join('');
+}
+/* tier & top */
+const topN=()=>ui.mode==='top3'?3:5;
+function renderTier(){
+  const m=mine();
+  const item=r=>`<div class="ti ${ui.sel===r.id?'sel':''}" data-ti="${esc(r.id)}" style="background:${bgd(r)}">${visual(r)}<span>${esc(r.name)}</span></div>`;
+  $('modeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===ui.mode));
+  $('listTitle').textContent={tier:'Tier list ของฉัน',top3:'Top 3 ของฉัน',top5:'Top 5 ของฉัน'}[ui.mode];
+  if(ui.mode!=='tier'){
+    const n=topN(),L=st.top[n]||[];
+    $('hint').textContent='ลากแก้วไปวางที่อันดับ วางทับแก้วเดิมจะสลับที่กัน หรือแตะแก้วแล้วแตะอันดับ ลากกลับลงตัวเลือกเพื่อเอาออก';
+    $('tier').innerHTML=Array.from({length:n},(_,i)=>{const r=m.find(x=>x.id===L[i]);return `<div class="tr" data-slot="${i}"><b style="background:${MEDAL[i]}">${i+1}</b><div class="dz">${r?item(r)+`<div class="sv"><b>${esc(r.name)}</b><span>${esc(r.menu||DR[r.drink])} · ${f1(avg(r))}/5</span></div>`:'<span class="hint" style="margin:8px">ลากแก้วมาวางตรงนี้</span>'}</div></div>`}).join('')+
+    `<div class="tr pool" data-slot=""><b>ตัวเลือก</b><div class="dz">${m.filter(r=>!L.includes(r.id)).map(item).join('')||'<span class="hint" style="margin:8px">ใช้ครบทุกแก้วแล้ว</span>'}</div></div>`;
+    return;
+  }
+  $('hint').textContent='ลากแก้วไปวางในแถว หรือแตะแก้วหนึ่งครั้งแล้วแตะแถวที่ต้องการ';
+  $('tier').innerHTML=TIERS.map(t=>`<div class="tr" data-tier="${t}"><b style="background:${TC[t]}">${t}</b><div class="dz">${m.filter(r=>r.tier===t).map(item).join('')}</div></div>`).join('')+
+  `<div class="tr pool" data-tier=""><b>ยังไม่จัด</b><div class="dz">${m.filter(r=>!r.tier).map(item).join('')||'<span class="hint" style="margin:8px">จัดครบทุกแก้วแล้ว</span>'}</div></div>`;
+}
+function place(id,row){
+  if(ui.mode==='tier'){const r=st.reviews.find(x=>x.id===id);if(!r)return;r.tier=row.dataset.tier||null;ui.sel=null;save();renderTier();renderFeed();if(r.tier)toast('ย้ายไป tier '+r.tier+' แล้ว');return}
+  const n=topN(),L=Array.from({length:n},(_,i)=>(st.top[n]||[])[i]??null),from=L.indexOf(id),s=row.dataset.slot;
+  if(s===''){if(from>-1)L[from]=null}else{const i=+s;if(from>-1)L[from]=L[i];L[i]=id}
+  st.top[n]=L;ui.sel=null;save();renderTier();
+  toast(s===''?'เอาออกจากลิสต์แล้ว':'วางไว้อันดับ '+(+s+1)+' แล้ว');
+}
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.mode=b.dataset.m;ui.sel=null;renderTier()});
+let drag=null;
+$('tier').addEventListener('pointerdown',e=>{const el=e.target.closest('.ti');if(!el)return;drag={el,id:el.dataset.ti,x:e.clientX,y:e.clientY,on:false};el.setPointerCapture(e.pointerId)});
+$('tier').addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true;const r=drag.el.getBoundingClientRect();drag.g=drag.el.cloneNode(true);drag.g.classList.add('ghost-i');drag.g.style.width=r.width+'px';drag.dx=drag.x-r.left;drag.dy=drag.y-r.top;document.body.append(drag.g);drag.el.style.opacity='.3'}
+  drag.g.style.left=(e.clientX-drag.dx)+'px';drag.g.style.top=(e.clientY-drag.dy)+'px';
+  const row=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tr');
+  document.querySelectorAll('.tr.hot').forEach(x=>x!==row&&x.classList.remove('hot'));row?.classList.add('hot');drag.row=row;
+});
+const endDrag=e=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(d.on){d.g.remove();d.el.style.opacity='';document.querySelectorAll('.tr.hot').forEach(x=>x.classList.remove('hot'));if(d.row&&e.type==='pointerup')place(d.id,d.row)}
+  else if(e.type==='pointerup'){ui.sel=ui.sel===d.id?null:d.id;renderTier();if(ui.sel)toast('แตะแถวที่จะย้ายไป')}
+};
+$('tier').addEventListener('pointerup',endDrag);$('tier').addEventListener('pointercancel',endDrag);
+$('tier').addEventListener('click',e=>{if(e.target.closest('.ti')||!ui.sel)return;const row=e.target.closest('.tr');if(row)place(ui.sel,row)});
+
+/* profile */
+function renderProfile(){
+  const k=ui.profile,u=USERS[k]||USERS.me,rs=st.reviews.filter(r=>ukey(r)===k).sort((a,b)=>b.ts-a.ts);
+  const top3=k==='me'?(st.top[3]||[]).map(id=>rs.find(r=>r.id===id)).filter(Boolean):[...rs].sort((a,b)=>avg(b)-avg(a)).slice(0,3);
+  const fl=u.fl+(k!=='me'&&st.follow[k]?1:0),fg=k==='me'?u.fg+Object.values(st.follow).filter(Boolean).length:u.fg;
+  const bs=BADGES.map(b=>({n:b[0],d:b[1],ok:b[2](rs)})).filter(b=>b.ok||k==='me');
+  $('v-profile').innerHTML=`<div class="pfh">${av(u,96)}<div><h1>${esc(u.n)}</h1><p class="h">@${esc(u.h)}</p><p>${esc(u.bio)}</p>
+<div class="pst"><span><b>${rs.length}</b> รีวิว</span><span><b>${fl.toLocaleString()}</b> ผู้ติดตาม</span><span><b>${fg}</b> กำลังติดตาม</span></div>
+${k==='me'?`<button class="btn pri" type="button" data-act="sharetop">แชร์ Top 3 ของฉัน</button>`:`<button class="btn ${st.follow[k]?'ghost':'pri'}" type="button" data-act="follow" data-u="${k}">${st.follow[k]?'กำลังติดตาม':'ติดตาม'}</button>`}</div></div>
+<h2>Top 3 ${k==='me'?'ของฉัน':'ของ'+esc(u.n)}</h2>
+<div class="pin">${top3.map((r,i)=>`<button class="pc" type="button" data-act="det" data-id="${esc(r.id)}"><span class="pv" style="background:${bgd(r)}">${visual(r)}<em class="md" style="background:${MEDAL[i]}">${i+1}</em></span><b>${esc(r.name)}</b><small>${f1(avg(r))}/5</small></button>`).join('')||'<p class="hint">ยังไม่ได้จัด Top 3</p>'}</div>
+<h2>Badge</h2><div class="bdg">${bs.map(b=>`<span class="bd ${b.ok?'':'off'}">${I.leaf}<span>${esc(b.n)} <small>${esc(b.d)}</small></span></span>`).join('')||'<p class="hint">ยังไม่มี badge</p>'}</div>
+<h2>รีวิวทั้งหมด</h2><div class="pg">${rs.map(r=>`<button class="gi" type="button" data-act="det" data-id="${esc(r.id)}" style="background:${bgd(r)}" aria-label="${esc(r.name)}">${visual(r)}<span class="gs">${f1(avg(r))}</span></button>`).join('')}</div>`;
+}
+
+/* detail + comments */
+let detId=null;
+function renderDet(){
+  const r=st.reviews.find(x=>x.id===detId);if(!r)return;const u=user(r),k=ukey(r),lk=safe(r.link),cs=st.comments[r.id]||[];
+  $('detWho').innerHTML=`<button class="who" type="button" data-act="prof" data-u="${k}" style="background:none;border:0;display:flex;gap:10px;align-items:center;padding:0;min-height:44px;text-align:left">${av(u)}<span><b>${esc(u.n)}</b><br><small style="color:var(--mute)">@${esc(u.h)} · ${ago(r.ts)}</small></span></button>`;
+  const facts=[['ราคา',r.price?r.price+' บาท':'-'],['ความหวาน',r.sweet!=null?r.sweet+'%':'-'],['นม',r.milk||'-'],[r.kind==='powder'?'เกรด':'ประเภท',r.kind==='powder'?(r.grade||'-'):DR[r.drink]]];
+  const keys=[...SK,...(r.vibe!=null?['vibe']:[])];
+  $('detBody').innerHTML=`<div class="dv" style="background:${bgd(r)}">${visual(r)}<span class="stk"><b>${f1(avg(r))}</b><small>จาก 5</small></span></div>
+<h2 style="font-size:26px">${esc(r.name)}</h2><p class="meta">${esc(r.menu||DR[r.drink])}</p>
+<div class="facts">${facts.map(([a,b])=>`<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div>
+<div class="bars">${keys.map(k=>{const v=k==='vibe'?r.vibe:r.s[k];return `<div class="${k==='vibe'?'vb':''}"><span>${SL[k]}</span><i style="--w:${v*20}%"></i><b>${v}</b></div>`}).join('')}</div>
+${r.tags.length?`<div class="tags">${r.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`:''}
+${r.text?`<p class="tx" style="margin-top:12px">${esc(r.text)}</p>`:''}
+${lk?`<p><a class="lk" href="${esc(lk)}" target="_blank" rel="noopener noreferrer">${I.link}<span>${esc(host(lk))}</span></a></p>`:''}
+<div class="acts" style="margin:8px 0 0 -10px"><button type="button" data-act="like" data-id="${esc(r.id)}" class="${st.liked[r.id]?'liked':''}" aria-label="ถูกใจ">${I.heart}${r.likes+(st.liked[r.id]?1:0)}</button><button type="button" class="sh" data-act="share" data-id="${esc(r.id)}">${I.share}แชร์</button></div>
+<h3 style="font-size:19px;margin-top:10px">คอมเมนต์ ${cs.length}</h3>
+<div class="cm" id="cmList">${cs.map(c=>{const cu=USERS[c.u]||USERS.me;return `<div>${av(cu)}<div><p><b>${esc(cu.n)}</b> ${esc(c.t)}</p><small>${ago(c.ts)}</small></div></div>`}).join('')||'<p class="hint">ยังไม่มีคอมเมนต์ เป็นคนแรกเลย</p>'}</div>
+<form class="cf" id="cForm"><input class="in" id="cIn" placeholder="เขียนคอมเมนต์…" maxlength="200" aria-label="คอมเมนต์"><button class="btn pri" type="submit">ส่ง</button></form>`;
+}
+function openDet(id,focusC){
+  detId=id;renderDet();const d=$('dDet');if(!d.open)d.showModal();
+  if(focusC)setTimeout(()=>{$('cIn').scrollIntoView({block:'end'});$('cIn').focus()},50);else d.scrollTop=0;
+}
+$('detBody').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('cIn').value.trim();if(!t)return;
+  (st.comments[detId]=st.comments[detId]||[]).push({u:'me',t,ts:Date.now()});save();renderDet();renderFeed();
+  setTimeout(()=>$('cIn').scrollIntoView({block:'end'}),30);
+});
+
+/* share card (canvas) */
+const THEMES={
+  oat:{bg:'#f6f1e4',bg2:'#efe5d0',ink:'#2e2a20',sub:'#756d5c',row:'#ebe1cb',bar:'#e0d5bd',fill:'#7f9b45',chip:'#e6dcc4',chipInk:'#2e2a20',pill:'#5d7b2f',pillInk:'#fffdf7',score:'#5d7b2f'},
+  matcha:{bg:'#6a8a3e',bg2:'#506d2b',ink:'#fffdf5',sub:'#e3ecc9',row:'rgba(255,253,245,.12)',bar:'rgba(255,253,245,.22)',fill:'#f5e3a3',chip:'rgba(255,253,245,.18)',chipInk:'#fffdf5',pill:'#f5e3a3',pillInk:'#2e2a20',score:'#5d7b2f'},
+  berry:{bg:'#f9dbe2',bg2:'#f4c3cf',ink:'#3a2328',sub:'#7d5660',row:'rgba(255,255,255,.5)',bar:'rgba(58,35,40,.12)',fill:'#7f9b45',chip:'rgba(255,255,255,.6)',chipInk:'#3a2328',pill:'#3a2328',pillInk:'#fff',score:'#5d7b2f'}
+};
+const FMT={story:1920,lemon8:1440,post:1350};
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const cupImg=(d,g)=>loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(cup(d,g)));
+const visImg=r=>r.photo?loadImg(r.photo):cupImg(r.drink,green(r));
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function wrap(c,t,x,y,maxW,lh,max){
+  const segs=window.Intl?.Segmenter?[...new Intl.Segmenter('th',{granularity:'word'}).segment(t)].map(s=>s.segment):t.split('');
+  let line='',n=0;
+  for(const s of segs){if(c.measureText(line+s).width>maxW&&line){if(n===max-1){c.fillText(line.trim()+'…',x,y);return y+lh}c.fillText(line.trim(),x,y);y+=lh;n++;line=s.trimStart()}else line+=s}
+  if(line)c.fillText(line.trim(),x,y);return y+lh;
+}
+function drawVis(c,im,r,x,y,w,h,rad){
+  c.save();rr(c,x,y,w,h,rad);c.clip();c.fillStyle=bgd(r);c.fillRect(x,y,w,h);
+  if(r.photo){const s=Math.max(w/im.width,h/im.height);c.drawImage(im,x+w/2-im.width*s/2,y+h/2-im.height*s/2,im.width*s,im.height*s)}
+  else{const s=Math.min(w,h)*.84;c.drawImage(im,x+(w-s)/2,y+(h-s)/2,s,s)}
+  c.restore();
+}
+const HF='Mali, sans-serif',BF='"IBM Plex Sans Thai", sans-serif';
+let fontsP=null;
+async function makeCard(o,fmt,th){
+  fontsP=fontsP||Promise.all(['700 60px Mali','600 40px Mali','400 40px "IBM Plex Sans Thai"','500 40px "IBM Plex Sans Thai"'].map(f=>document.fonts.load(f).catch(()=>{})));
+  await fontsP;
+  const T=THEMES[th],W=1080,H=FMT[fmt],story=fmt==='story',cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,T.bg);gr.addColorStop(1,T.bg2);c.fillStyle=gr;c.fillRect(0,0,W,H);
+  c.fillStyle='#a3b86c';c.beginPath();c.arc(104,100,30,0,7);c.fill();c.fillStyle='#fffdf7';c.beginPath();c.moveTo(104,78);c.quadraticCurveTo(126,100,104,124);c.quadraticCurveTo(82,100,104,78);c.fill();
+  c.textBaseline='middle';c.fillStyle=T.ink;c.font=`700 44px ${HF}`;c.fillText('Matcha Rank',150,102);
+  c.textAlign='right';c.font=`400 30px ${BF}`;c.fillStyle=T.sub;c.fillText('@'+(o.r?user(o.r).h:USERS.me.h),W-80,102);c.textAlign='left';c.textBaseline='alphabetic';
+  const pill=t=>{c.fillStyle=T.pill;rr(c,80,H-140,920,84,42);c.fill();c.fillStyle=T.pillInk;c.font=`500 30px ${BF}`;c.textAlign='center';c.fillText(t,540,H-87);c.textAlign='left'};
+  const room=h=>y+h<H-170;let y=0;
+  if(o.type==='review'){
+    const r=o.r,u=user(r),ph=story?800:fmt==='lemon8'?600:500,py=165;
+    drawVis(c,await visImg(r),r,80,py,920,ph,48);
+    if(r.tier&&r.u==='me'){c.fillStyle=TC[r.tier];rr(c,110,py+30,104,104,30);c.fill();c.fillStyle='#2e2a20';c.font=`700 66px ${HF}`;c.textAlign='center';c.fillText(r.tier,162,py+106);c.textAlign='left'}
+    c.save();c.translate(880,py+ph-10);c.rotate(-.14);c.beginPath();c.arc(0,0,100,0,7);c.fillStyle='#fffdf7';c.fill();c.lineWidth=9;c.strokeStyle='#5d7b2f';c.stroke();
+    c.fillStyle='#5d7b2f';c.textAlign='center';c.font=`700 70px ${HF}`;c.fillText(f1(avg(r)),0,16);c.font=`400 24px ${BF}`;c.fillStyle='#756d5c';c.fillText('จาก 5',0,54);c.restore();c.textAlign='left';
+    y=py+ph+(story?100:84);
+    c.fillStyle=T.ink;c.font=`700 ${story?68:58}px ${HF}`;y=wrap(c,r.name,80,y,690,story?78:66,2);
+    const info=[r.menu||DR[r.drink],r.price?r.price+' บาท':'',r.sweet!=null?'หวาน '+r.sweet+'%':'',r.milk].filter(Boolean).join(' · ');
+    c.fillStyle=T.sub;c.font=`400 ${story?34:30}px ${BF}`;y=wrap(c,info,80,y-(story?16:14),920,44,1)+(story?24:10);
+    const keys=[...SK,...(r.vibe!=null?['vibe']:[])],cols=story?1:2,rh=story?58:50,rows=Math.ceil(keys.length/cols);
+    if(room(rows*rh)){
+      keys.forEach((k,i)=>{const col=cols===2?i%2:0,row=cols===2?Math.floor(i/2):i,x=80+col*470,yy=y+row*rh,v=k==='vibe'?r.vibe:r.s[k];
+        c.fillStyle=T.ink;c.font=`400 ${story?30:26}px ${BF}`;c.fillText(k==='vibe'?'บรรยากาศ':SL[k],x,yy);
+        const bx=x+(story?170:140),bw=story?620:250;c.fillStyle=T.bar;rr(c,bx,yy-17,bw,16,8);c.fill();c.fillStyle=k==='vibe'?'#f2a7b8':T.fill;rr(c,bx,yy-17,bw*v/5,16,8);c.fill();
+        c.fillStyle=T.ink;c.font=`600 ${story?30:26}px ${HF}`;c.fillText(String(v),bx+bw+16,yy)});
+      y+=rows*rh+(story?20:10);
+    }
+    if(r.tags.length&&room(56)){let x=80;c.font=`500 ${story?30:26}px ${BF}`;for(const t of r.tags){const w=c.measureText('#'+t).width+40;if(x+w>1000)break;c.fillStyle=T.chip;rr(c,x,y-38,w,54,27);c.fill();c.fillStyle=T.chipInk;c.fillText('#'+t,x+20,y);x+=w+12}y+=story?80:66}
+    if(r.text){const lh=story?56:44,n=Math.min(story?3:2,Math.floor((H-180-y)/lh));if(n>0){c.fillStyle=T.ink;c.font=`400 ${story?40:32}px ${BF}`;wrap(c,'“'+r.text+'”',80,y,920,lh,n)}}
+    pill(`รีวิวโดย @${u.h} · ${SITE}/r/${r.id}`);
+  }else if(o.type==='top'){
+    const n=o.n,L=(st.top[n]||[]).map(id=>st.reviews.find(r=>r.id===id));
+    c.fillStyle=T.ink;c.font=`700 ${story?84:68}px ${HF}`;c.fillText(`Top ${n} มัทฉะของฉัน`,80,story?280:240);
+    const top=story?350:290,bottom=H-180,gap=16,rh=(bottom-top-gap*(n-1))/n;
+    for(let i=0;i<n;i++){
+      const r=L[i],yy=top+i*(rh+gap),nb=Math.min(rh-40,n===3?140:100);
+      c.fillStyle=T.row;rr(c,80,yy,920,rh,36);c.fill();
+      c.fillStyle=MEDAL[i];c.beginPath();c.arc(104+nb/2,yy+rh/2,nb/2,0,7);c.fill();
+      c.fillStyle='#2e2a20';c.font=`700 ${Math.round(nb*.55)}px ${HF}`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),104+nb/2,yy+rh/2+4);c.textBaseline='alphabetic';c.textAlign='left';
+      const ix=104+nb+26;
+      if(!r){c.fillStyle=T.sub;c.font=`400 34px ${BF}`;c.fillText('ยังว่าง',ix,yy+rh/2+12);continue}
+      const sz=Math.min(rh-36,n===3?(story?290:220):(story?200:150));
+      drawVis(c,await visImg(r),r,ix,yy+(rh-sz)/2,sz,sz,28);
+      const tx=ix+sz+30,tw=1000-24-tx,fs=n===3?(story?54:46):(story?44:36);
+      c.fillStyle=T.ink;c.font=`700 ${fs}px ${HF}`;const ty=wrap(c,r.name,tx,yy+rh/2-fs*.4,tw,fs*1.1,2);
+      c.fillStyle=T.sub;c.font=`400 ${Math.round(fs*.6)}px ${BF}`;wrap(c,r.menu||DR[r.drink],tx,ty-fs*.35,tw,fs*.7,1);
+      c.fillStyle=th==='matcha'?'#f5e3a3':'#5d7b2f';c.font=`700 ${Math.round(fs*.85)}px ${HF}`;c.fillText(f1(avg(r))+'/5',tx,ty+fs*.6);
+    }
+    pill(`ของคุณล่ะ? จัดเองที่ ${SITE}`);
+  }else{
+    const m=mine();c.fillStyle=T.ink;c.font=`700 ${story?78:64}px ${HF}`;c.fillText('Tier list มัทฉะของฉัน',80,story?270:236);
+    const top=story?340:290,bottom=H-180,rh=(bottom-top)/5-14;
+    const imgs={};await Promise.all(m.map(async r=>{imgs[r.id]=await visImg(r)}));
+    TIERS.forEach((t,i)=>{const yy=top+i*(rh+14);c.fillStyle=T.row;rr(c,80,yy,920,rh,30);c.fill();c.fillStyle=TC[t];rr(c,80,yy,130,rh,30);c.fill();
+      c.fillStyle='#2e2a20';c.font=`700 72px ${HF}`;c.textAlign='center';c.fillText(t,145,yy+rh/2+26);
+      const its=m.filter(r=>r.tier===t).slice(0,4),cw=190,sz=Math.min(rh-70,130);
+      its.forEach((r,j)=>{const cx=240+j*cw+cw/2;drawVis(c,imgs[r.id],r,cx-sz/2,yy+14,sz,sz,22);
+        c.fillStyle=T.ink;c.font=`400 24px ${BF}`;let nm=r.name;while(c.measureText(nm).width>cw-16&&nm.length>2)nm=nm.slice(0,-2);if(nm!==r.name)nm=nm.trimEnd()+'…';c.fillText(nm,cx,yy+sz+46)});
+      c.textAlign='left'});
+    pill(`จัดของคุณเองที่ ${SITE}/@${USERS.me.h}`);
+  }
+  return cv.toDataURL('image/png');
+}
+let shareO=null,fmt='story',theme='oat';
+async function drawShare(){$('shImg').style.opacity='.4';try{$('shImg').src=await makeCard(shareO,fmt,theme)}catch(e){toast('สร้างรูปไม่สำเร็จ')}$('shImg').style.opacity=''}
+function openShare(o,title){
+  shareO=o;$('shTitle').textContent=title||'แชร์ไปอวด';
+  const link=o.type==='review'?url(o.r):`https://${SITE}/@${USERS.me.h}`+(o.type==='top'?'/top'+o.n:'');
+  const msg=o.type==='review'?`${o.r.name} ได้ ${f1(avg(o.r))}/5 จากฉัน #MatchaRank`:(o.type==='top'?`Top ${o.n} มัทฉะของฉัน`:'Tier list มัทฉะของฉัน')+' ใครเห็นด้วยบ้าง #MatchaRank';
+  $('shUrl').value=link;const e=encodeURIComponent;
+  $('soc').innerHTML=[['X','#111',`https://twitter.com/intent/tweet?text=${e(msg)}&url=${e(link)}`],['Facebook','#1877f2',`https://www.facebook.com/sharer/sharer.php?u=${e(link)}`],['LINE','#06c755',`https://social-plugins.line.me/lineit/share?url=${e(link)}`],['Threads','#111',`https://www.threads.net/intent/post?text=${e(msg+' '+link)}`]]
+    .map(([n,c,h])=>`<a href="${esc(h)}" target="_blank" rel="noopener noreferrer"><i style="background:${c}">${n[0]}</i>แชร์ไป ${n}</a>`).join('');
+  const d=$('dShare');if(!d.open)d.showModal();drawShare();
+}
+const segPick=(id,attr,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset[attr])});
+segPick('fmtSeg','f',v=>{fmt=v;drawShare()});
+segPick('themeSeg','t',v=>{theme=v;drawShare()});
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shUrl').value);toast('คัดลอกลิงก์แล้ว')}catch(e){$('shUrl').select();toast('กด Ctrl/Cmd+C เพื่อคัดลอก')}});
+const shareTier=()=>openShare({type:'tier'},'แชร์ Tier list ของฉัน');
+
+/* review form */
+const F={k:'cafe',t:'A',photo:null,sweet:25,grade:'Premium',tags:new Set()};
+$('fDrink').innerHTML=Object.entries(DR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('fMilk').innerHTML=MILK.map(m=>`<option>${m}</option>`).join('');
+$('sliders').innerHTML=[...SK,'vibe'].map(k=>`<div class="sl" ${k==='vibe'?'id="vibeRow"':''}><label for="s-${k}">${SL[k]}</label><input type="range" id="s-${k}" min="1" max="5" step="0.5" value="4"><output id="o-${k}">4</output></div>`).join('');
+[...SK,'vibe'].forEach(k=>$('s-'+k).addEventListener('input',e=>$('o-'+k).textContent=e.target.value));
+function renderPicks(){
+  $('sweetPick').innerHTML=SWEET.map(s=>`<button type="button" data-v="${s}" class="${F.sweet===s?'on':''}">${s}%</button>`).join('');
+  $('gradePick').innerHTML=GRADE.map(g=>`<button type="button" data-v="${g}" class="${F.grade===g?'on':''}">${g}</button>`).join('');
+  $('tagPick').innerHTML=TAGS.map(t=>`<button type="button" data-v="${esc(t)}" class="${F.tags.has(t)?'on':''}">#${esc(t)}</button>`).join('');
+  $('tsel').innerHTML=[...TIERS,''].map(t=>`<button type="button" data-v="${t}" class="${F.t===t?'on':''}" style="background:${t?TC[t]:'var(--panel)'};${t?'':'width:auto;padding:0 14px;font-size:15px;color:var(--ink)'}">${t||'ยังไม่จัด'}</button>`).join('');
+}
+const pickBtn=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);renderPicks()}});
+pickBtn('sweetPick',v=>F.sweet=+v);pickBtn('gradePick',v=>F.grade=v);pickBtn('tsel',v=>F.t=v);
+pickBtn('tagPick',v=>{if(F.tags.has(v))F.tags.delete(v);else if(F.tags.size<4)F.tags.add(v);else toast('เลือกได้สูงสุด 4 แท็ก')});
+const setK=k=>{F.k=k;$('kindSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const p=k==='powder';
+  $('nameL').textContent=p?'ชื่อผง / แบรนด์':'ชื่อร้าน';$('menuL').textContent=p?'ขนาด / ที่ซื้อ':'เมนูที่สั่ง';$('fName').placeholder=p?'เช่น Midori Ceremonial No.1':'เช่น Kumo Matcha Bar';$('fMenu').placeholder=p?'เช่น 30 g':'เช่น Iced matcha latte';
+  $('gradeRow').hidden=!p;$('vibeRow').hidden=p;if(p)$('fDrink').value='powder';else if($('fDrink').value==='powder')$('fDrink').value='latte'};
+$('kindSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setK(b.dataset.k)});
+const dropHTML='แตะเพื่อเพิ่มรูปแก้วของคุณ<br><small>ไม่มีรูปก็ได้ เราวาดแก้วให้</small>';
+$('photo').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const src=URL.createObjectURL(f),im=await loadImg(src),s=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);F.photo=cv.toDataURL('image/jpeg',.82);URL.revokeObjectURL(src);$('dropTxt').innerHTML=`<img src="${F.photo}" alt="รูปที่เลือก">`}
+  catch(err){toast('อ่านรูปนี้ไม่ได้')}
+});
+function openNew(){$('fRev').reset();Object.assign(F,{t:'A',photo:null,sweet:25,grade:'Premium',tags:new Set()});$('dropTxt').innerHTML=dropHTML;[...SK,'vibe'].forEach(k=>$('o-'+k).textContent='4');setK('cafe');renderPicks();$('dRev').showModal()}
+$('fRev').addEventListener('submit',e=>{
+  e.preventDefault();
+  let link=$('fLink').value.trim();if(link&&!/^https?:\/\//i.test(link))link='https://'+link;
+  const p=F.k==='powder';
+  const r={id:'u'+Date.now().toString(36),u:'me',kind:F.k,name:$('fName').value.trim(),menu:$('fMenu').value.trim(),drink:$('fDrink').value,price:Number($('fPrice').value)||0,link,
+    s:Object.fromEntries(SK.map(k=>[k,Number($('s-'+k).value)])),text:$('fText').value.trim(),tier:F.t||null,likes:0,ts:Date.now(),photo:F.photo,
+    sweet:F.sweet,milk:$('fMilk').value,tags:[...F.tags],vibe:p?null:Number($('s-vibe').value),grade:p?F.grade:''};
+  if(!r.name)return;
+  st.reviews.unshift(r);save();$('dRev').close();ui.kind='all';ui.sort='new';ui.q='';$('q').value='';$('sort').value='new';location.hash='feed';renderAll();
+  openShare({type:'review',r},'โพสต์แล้ว แชร์ไปอวดเลย');
+});
+
+/* events */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+function like(id,on){st.liked[id]=on??!st.liked[id];save();renderFeed();if($('dDet').open&&detId===id)renderDet()}
+function burst(pic){const b=document.createElement('div');b.className='burst';b.innerHTML=I.big;pic.append(b);setTimeout(()=>b.remove(),750)}
+let lastTap={id:null,t:0};
+document.addEventListener('pointerup',e=>{const p=e.target.closest('.pic[data-dbl]');if(!p)return;const id=p.dataset.dbl,n=Date.now();
+  if(lastTap.id===id&&n-lastTap.t<320){like(id,true);const np=document.querySelector(`.pic[data-dbl="${CSS.escape(id)}"]`);if(np)burst(np);lastTap={id:null,t:0}}else lastTap={id,t:n}});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
+  if(a==='new')openNew();
+  else if(a==='like')like(id);
+  else if(a==='det')openDet(id,!!t.dataset.c);
+  else if(a==='share'){const r=st.reviews.find(x=>x.id===id);if(r)openShare({type:'review',r})}
+  else if(a==='kind'){ui.kind=t.dataset.k;renderFeed()}
+  else if(a==='rkind'){ui.rkind=t.dataset.k;renderRank()}
+  else if(a==='sharetier')shareTier();
+  else if(a==='sharetop')openShare({type:'top',n:3},'แชร์ Top 3 ของฉัน');
+  else if(a==='tag'){ui.q=t.dataset.t;$('q').value=ui.q;$('dDet').close();if(location.hash!=='#feed')location.hash='feed';renderFeed();window.scrollTo(0,0)}
+  else if(a==='follow'){const u=t.dataset.u;st.follow[u]=!st.follow[u];save();toast(st.follow[u]?'ติดตาม @'+USERS[u].h+' แล้ว':'เลิกติดตามแล้ว');renderFeed();if(ui.profile===u)renderProfile()}
+  else if(a==='prof'){const u=t.dataset.u;st.seen[u]=true;save();renderStories();$('dDet').close();location.hash=u==='me'?'me':'u-'+u}
+});
+$('q').addEventListener('input',e=>{ui.q=e.target.value;renderFeed()});
+$('sort').addEventListener('change',e=>{ui.sort=e.target.value;renderFeed()});
+$('tierShare').addEventListener('click',()=>ui.mode==='tier'?shareTier():openShare({type:'top',n:topN()},`แชร์ Top ${topN()} ของฉัน`));
+function route(){
+  const h=location.hash.slice(1);let v='feed';
+  if(['feed','ranking','tier'].includes(h))v=h;
+  else if(h==='me'){v='profile';ui.profile='me'}
+  else if(h.startsWith('u-')&&USERS[h.slice(2)]){v='profile';ui.profile=h.slice(2)}
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  const nv=v==='profile'?(ui.profile==='me'?'me':''):v;
+  document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===nv));
+  if(v==='profile')renderProfile();if(v==='tier')renderTier();if(v==='ranking')renderRank();if(v==='feed'){renderFeed();renderSide()}
+}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+function renderAll(){renderStories();renderFeed();renderSide();renderRank();renderTier()}
+renderAll();route();
+}
+</script>
+</body>
+</html>
