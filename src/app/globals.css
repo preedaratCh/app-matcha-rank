@@ -269,8 +269,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .prev { background: var(--panel); border-radius: 20px; padding: 12px; display: grid; place-items: center; min-height: 200px; }
 .prev img { max-width: 100%; max-height: 58dvh; border-radius: 12px; display: block; box-shadow: 0 8px 24px rgba(46, 42, 32, .2); }
 .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, .15); }
-.copy { display: flex; gap: 8px; margin-bottom: 14px; }
-.copy .in { flex: 1; }
+.copy { position: relative; margin-bottom: 8px; }
+.copy .btn { width: 100%; }
+/* Holds the link for browsers that can only copy from a field. */
+.copy input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .soc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .soc a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; font-weight: 500; min-height: 48px; }
 .soc i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; font: 700 14px var(--head); font-style: normal; flex: none; }

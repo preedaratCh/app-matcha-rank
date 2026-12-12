@@ -5,10 +5,9 @@ import { inLine } from '@/lib/browser';
 import { f1, siteUrl } from '@/lib/format';
 import { makeCard, type CardFormat, type CardInput, type CardTheme } from '@/lib/shareCard';
 import { useApp } from './app';
-import { Dialog } from './ui';
+import { Dialog, Icon } from './ui';
 
-type Dist<T> = T extends unknown ? Omit<T, 'url'> : never;
-export type ShareTarget = Dist<CardInput> & { title?: string };
+export type ShareTarget = CardInput & { title?: string };
 
 const FORMATS: [CardFormat, string][] = [
   ['story', 'Story 9:16'],
@@ -59,7 +58,7 @@ function ShareBody({ target }: { target: ShareTarget }) {
   useEffect(() => {
     let live = true;
     let made: string | null = null;
-    makeCard({ ...target, url: link } as CardInput, fmt, theme)
+    makeCard(target, fmt, theme)
       .then(async (blob) => {
         // Inside LINE people save by long-pressing; a data: address can be read by the app, a blob: one may not.
         const url = inLine() ? await dataUrl(blob) : URL.createObjectURL(blob);
@@ -72,7 +71,7 @@ function ShareBody({ target }: { target: ShareTarget }) {
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [target, fmt, theme, link, toast]);
+  }, [target, fmt, theme, toast]);
 
   const file = img ? new File([img.blob], `matcha-rank-${fmt}.png`, { type: 'image/png' }) : null;
   const canShareFile = !!file && typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] });
@@ -93,7 +92,7 @@ function ShareBody({ target }: { target: ShareTarget }) {
     } catch {
       // Embedded browsers may refuse the clipboard API; the older way still works in most.
       linkBox.current?.select();
-      toast(document.execCommand('copy') ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง');
+      toast(document.execCommand('copy') ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่ได้ ลองแชร์ด้วยปุ่มด้านล่างแทนนะ');
     }
   }
 
@@ -150,16 +149,14 @@ function ShareBody({ target }: { target: ShareTarget }) {
           ))}
         </div>
         <div className="lb" style={{ marginBottom: 6 }}>
-          ลิงก์
+          แชร์ลิงก์
         </div>
         <div className="copy">
-          <input ref={linkBox} className="in" readOnly value={link} aria-label="ลิงก์" />
+          <input ref={linkBox} readOnly value={link} tabIndex={-1} aria-hidden />
           <button className="btn ghost" type="button" onClick={copy}>
-            คัดลอก
+            <Icon name="link" />
+            คัดลอกลิงก์
           </button>
-        </div>
-        <div className="lb" style={{ marginBottom: 6 }}>
-          แชร์ลิงก์ไปที่
         </div>
         <div className="soc">
           {socials.map(([n, c, h]) => (

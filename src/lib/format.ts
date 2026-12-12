@@ -18,7 +18,9 @@ export function ago(iso: string) {
 
 export function hostOf(url: string) {
   try {
-    return new URL(url).hostname.replace(/^www\./, '');
+    const host = new URL(url).hostname;
+    // Links back to this site show its name, not its address.
+    return host === new URL(siteUrl()).hostname ? 'Matcha Rank' : host.replace(/^www\./, '');
   } catch {
     return url;
   }

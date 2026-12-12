@@ -11,9 +11,9 @@ export const FORMAT_HEIGHT: Record<CardFormat, number> = { story: 1920, lemon8: 
 
 type Item = Pick<FeedReview, 'id' | 'name' | 'menu' | 'drink' | 'color' | 'photo_id' | 'score' | 'tier'>;
 export type CardInput =
-  | { type: 'review'; review: FeedReview; url: string }
-  | { type: 'tier'; handle: string; items: Item[]; url: string }
-  | { type: 'top'; handle: string; n: 3 | 5; items: (Item | null)[]; url: string };
+  | { type: 'review'; review: FeedReview }
+  | { type: 'tier'; handle: string; items: Item[] }
+  | { type: 'top'; handle: string; n: 3 | 5; items: (Item | null)[] };
 
 const THEMES = {
   oat: { bg: '#f6f1e4', bg2: '#efe5d0', ink: '#2e2a20', sub: '#756d5c', row: '#ebe1cb', bar: '#e0d5bd', fill: '#7f9b45', chip: '#e6dcc4', chipInk: '#2e2a20', pill: '#5d7b2f', pillInk: '#fffdf7', score: '#5d7b2f' },
@@ -90,7 +90,6 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
   cv.width = W;
   cv.height = H;
   const c = cv.getContext('2d')!;
-  const host = new URL(input.url).host;
 
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, T.bg);
@@ -218,7 +217,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
         wrap(c, '“' + r.body + '”', 80, y, 920, lh, n);
       }
     }
-    pill(`รีวิวโดย @${r.handle} · ${host}`);
+    pill(`รีวิวโดย @${r.handle}`);
   } else if (input.type === 'top') {
     const { n, items } = input;
     c.fillStyle = T.ink;
@@ -267,7 +266,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
       c.font = `700 ${Math.round(fs * 0.85)}px ${HF}`;
       c.fillText(f1(r.score) + '/5', tx, ty + fs * 0.6);
     }
-    pill(`ของคุณล่ะ? จัดเองที่ ${host}`);
+    pill('ของคุณล่ะ? มาจัดกันที่ Matcha Rank');
   } else {
     c.fillStyle = T.ink;
     c.font = `700 ${story ? 78 : 64}px ${HF}`;
@@ -302,7 +301,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
       });
       c.textAlign = 'left';
     });
-    pill(`จัดของคุณเองที่ ${host}`);
+    pill('จัดของคุณเองที่ Matcha Rank');
   }
   return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('encode'))), 'image/png'));
 }
