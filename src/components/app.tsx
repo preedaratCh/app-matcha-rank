@@ -3,9 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
-import { fetchFollowing, fetchMyLikes, setFollow, setLike } from '@/lib/data';
+import { fetchMe, setFollow, setLike } from '@/lib/data';
 import type { FeedReview, Profile } from '@/lib/types';
 import { Icon, Logo } from './ui';
 import { ReviewForm } from './ReviewForm';
@@ -14,7 +12,6 @@ import { ShareDialog, type ShareTarget } from './ShareDialog';
 
 type App = {
   ready: boolean;
-  session: Session | null;
   me: Profile | null;
   likes: Set<string>;
   following: Set<string>;
@@ -29,6 +26,7 @@ type App = {
   compose: () => void;
   openReview: (id: string, focusComments?: boolean) => void;
   share: (t: ShareTarget) => void;
+  /** Call after signing in or out, or editing the profile. */
   reloadMe: () => Promise<void>;
 };
 
@@ -42,7 +40,6 @@ export const useApp = () => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
-  const [session, setSession] = useState<Session | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [likes, setLikes] = useState<Set<string>>(new Set());
   const [following, setFollowing] = useState<Set<string>>(new Set());
@@ -64,45 +61,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     timer.current = setTimeout(() => setMsg(null), 2400);
   }, []);
 
-  const loadUser = useCallback(async (s: Session | null) => {
-    if (!s) {
-      setMe(null);
-      setLikes(new Set());
-      setFollowing(new Set());
-      return;
-    }
-    const uid = s.user.id;
-    const [{ data: p }, l, f] = await Promise.all([
-      supabase().from('profiles').select('id, handle, display_name, bio, hue').eq('id', uid).maybeSingle(),
-      fetchMyLikes(uid).catch(() => new Set<string>()),
-      fetchFollowing(uid).catch(() => []),
-    ]);
-    setMe(p as Profile | null);
-    setLikes(l);
-    setFollowing(new Set(f));
+  const reloadMe = useCallback(async () => {
+    const d = await fetchMe();
+    setMe(d?.profile ?? null);
+    setLikes(new Set(d?.likes));
+    setFollowing(new Set(d?.following));
+    setVersion((v) => v + 1);
   }, []);
 
   useEffect(() => {
-    const sb = supabase();
-    sb.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadUser(data.session);
-      setReady(true);
-    });
-    const { data: sub } = sb.auth.onAuthStateChange((event, s) => {
-      if (event === 'INITIAL_SESSION') return;
-      setSession(s);
-      loadUser(s).then(() => setVersion((v) => v + 1));
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [loadUser]);
+    fetchMe()
+      .then((d) => {
+        setMe(d?.profile ?? null);
+        setLikes(new Set(d?.likes));
+        setFollowing(new Set(d?.following));
+      })
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, []);
 
   const requireAuth = useCallback(() => {
-    if (session) return true;
+    if (me) return true;
     toast('เข้าสู่ระบบก่อนนะ');
     router.push('/login');
     return false;
-  }, [session, router, toast]);
+  }, [me, router, toast]);
 
   const toggleLike = useCallback(
     async (r: Pick<FeedReview, 'id'>, on?: boolean) => {
@@ -116,7 +99,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return n;
       });
       try {
-        await setLike(me.id, r.id, next);
+        await setLike(r.id, next);
       } catch {
         toast('กดถูกใจไม่สำเร็จ ลองใหม่อีกครั้ง');
         setLikes((s) => {
@@ -135,7 +118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!requireAuth() || !me) return;
       const next = !following.has(userId);
       try {
-        await setFollow(me.id, userId, next);
+        await setFollow(userId, next);
         setFollowing((s) => {
           const n = new Set(s);
           if (next) n.add(userId);
@@ -154,7 +137,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<App>(
     () => ({
       ready,
-      session,
       me,
       likes,
       following,
@@ -169,9 +151,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       openReview: (id, comments = false) => setDetail({ id, comments }),
       share: (t) => setShareTarget(t),
-      reloadMe: () => loadUser(session),
+      reloadMe,
     }),
-    [ready, session, me, likes, following, version, toast, requireAuth, toggleLike, toggleFollow, loadUser],
+    [ready, me, likes, following, version, toast, requireAuth, toggleLike, toggleFollow, reloadMe],
   );
 
   return (
@@ -195,7 +177,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { me, compose, session } = useApp();
+  const { me, compose } = useApp();
   const meHref = me ? `/u/${me.handle}` : '/login';
   const on = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const meOn = me ? path === `/u/${me.handle}` : path === '/login';
@@ -213,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
             <Link href={meHref} className={meOn ? 'on' : ''}>
-              {session ? 'โปรไฟล์' : 'เข้าสู่ระบบ'}
+              {me ? 'โปรไฟล์' : 'เข้าสู่ระบบ'}
             </Link>
           </nav>
           <button className="btn pri newb" type="button" onClick={compose}>
@@ -244,7 +226,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <Link href={meHref} className={meOn ? 'on' : ''}>
           <Icon name="user" />
-          {session ? 'ฉัน' : 'เข้าระบบ'}
+          {me ? 'ฉัน' : 'เข้าระบบ'}
         </Link>
       </nav>
     </>

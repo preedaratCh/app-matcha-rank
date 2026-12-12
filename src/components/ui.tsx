@@ -12,8 +12,8 @@ export function Cup({ drink, color, className = '' }: { drink: Drink; color: num
 }
 
 /** A review's uploaded photo, or its drawn cup on the drink's pastel backdrop. */
-export function Visual({ r, cupClass }: { r: Pick<Review, 'drink' | 'color' | 'photo_path' | 'name'>; cupClass?: string }) {
-  const src = photoUrl(r.photo_path);
+export function Visual({ r, cupClass }: { r: Pick<Review, 'drink' | 'color' | 'photo_id' | 'name'>; cupClass?: string }) {
+  const src = photoUrl(r.photo_id);
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img src={src} alt={r.name} loading="lazy" /> : <Cup drink={r.drink} color={r.color} className={cupClass} />;
 }

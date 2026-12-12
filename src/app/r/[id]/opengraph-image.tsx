@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { DRINKS, DRINK_BG } from '@/lib/constants';
 import { cupDataUrl } from '@/lib/cup';
-import { f1, greenFor, photoUrl } from '@/lib/format';
+import { f1, greenFor } from '@/lib/format';
 import { getPublicReview } from '@/lib/server';
+import { getPhoto } from '@/server/reviews';
 
 export const alt = 'รีวิวมัทฉะบน Matcha Rank';
 export const size = { width: 1200, height: 630 };
@@ -32,8 +33,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   ];
 
   const bg = r ? DRINK_BG[r.drink] : '#e3ead0';
-  const pic = r ? photoUrl(r.photo_path) ?? cupDataUrl(r.drink, greenFor(r.color)) : cupDataUrl('latte');
-  const isPhoto = !!r?.photo_path;
+  const photo = r?.photo_id ? await getPhoto(r.photo_id) : null;
+  const pic = photo ? `data:image/jpeg;base64,${photo.toString('base64')}` : r ? cupDataUrl(r.drink, greenFor(r.color)) : cupDataUrl('latte');
+  const isPhoto = !!photo;
 
   return new ImageResponse(
     (

@@ -1,9 +1,6 @@
 import { GREENS, SCORE_KEYS } from './constants';
 import type { Review } from './types';
 
-export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
 export const f1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 export const scoreOf = (r: Pick<Review, 'umami' | 'strong' | 'aroma' | 'color' | 'value'>) =>
@@ -30,8 +27,7 @@ export function hostOf(url: string) {
 /** Only http(s) links are ever rendered as hrefs. */
 export const safeLink = (u: string | null | undefined) => (u && /^https?:\/\//i.test(u) ? u : null);
 
-export const photoUrl = (path: string | null | undefined) =>
-  path ? `${SUPABASE_URL}/storage/v1/object/public/photos/${path}` : null;
+export const photoUrl = (id: string | null | undefined) => (id ? `/api/photos/${id}` : null);
 
 export const siteUrl = () =>
   process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');

@@ -9,7 +9,7 @@ export type CardFormat = 'story' | 'lemon8' | 'post';
 export type CardTheme = 'oat' | 'matcha' | 'berry';
 export const FORMAT_HEIGHT: Record<CardFormat, number> = { story: 1920, lemon8: 1440, post: 1350 };
 
-type Item = Pick<FeedReview, 'id' | 'name' | 'menu' | 'drink' | 'color' | 'photo_path' | 'score' | 'tier'>;
+type Item = Pick<FeedReview, 'id' | 'name' | 'menu' | 'drink' | 'color' | 'photo_id' | 'score' | 'tier'>;
 export type CardInput =
   | { type: 'review'; review: FeedReview; url: string }
   | { type: 'tier'; handle: string; items: Item[]; url: string }
@@ -32,7 +32,7 @@ const loadImg = (src: string) =>
     i.onerror = no;
     i.src = src;
   });
-const visual = (r: Item) => loadImg(photoUrl(r.photo_path) ?? cupDataUrl(r.drink, greenFor(r.color)));
+const visual = (r: Item) => loadImg(photoUrl(r.photo_id) ?? cupDataUrl(r.drink, greenFor(r.color)));
 
 function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath();
@@ -66,7 +66,7 @@ function drawVisual(c: CanvasRenderingContext2D, im: HTMLImageElement, r: Item, 
   c.clip();
   c.fillStyle = DRINK_BG[r.drink] ?? '#e3ead0';
   c.fillRect(x, y, w, h);
-  if (r.photo_path) {
+  if (r.photo_id) {
     const s = Math.max(w / im.width, h / im.height);
     c.drawImage(im, x + w / 2 - (im.width * s) / 2, y + h / 2 - (im.height * s) / 2, im.width * s, im.height * s);
   } else {

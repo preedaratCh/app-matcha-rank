@@ -68,7 +68,7 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
     if (!body || !requireAuth() || !me) return;
     setBusy(true);
     try {
-      await addComment(me.id, id, body);
+      await addComment(id, body);
       setText('');
       setCs(await fetchComments(id));
       refresh();
@@ -92,7 +92,7 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
   async function removeReview() {
     if (!window.confirm('ลบรีวิวนี้? ลบแล้วกู้คืนไม่ได้')) return;
     try {
-      await deleteReview(r!);
+      await deleteReview(r!.id);
       toast('ลบรีวิวแล้ว');
       refresh();
       onClose?.();

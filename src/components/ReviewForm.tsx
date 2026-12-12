@@ -63,9 +63,7 @@ function Form({ onDone }: { onDone: () => void }) {
     if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
     try {
       const id = await createReview(
-        me.id,
         {
-          user_id: me.id,
           kind,
           name: name.trim(),
           menu: menu.trim(),

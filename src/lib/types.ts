@@ -28,12 +28,12 @@ export type Review = {
   grade: string;
   tags: string[];
   body: string;
-  photo_path: string | null;
+  photo_id: string | null;
   tier: Tier | null;
   created_at: string;
 };
 
-/** A row of the review_feed view: a review with its author and counts. */
+/** A review with its author and counts. */
 export type FeedReview = Review & {
   score: number;
   handle: string;

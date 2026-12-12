@@ -79,7 +79,7 @@ export default function ListsPage() {
     const prev = tops;
     setTops({ ...tops, [n]: L });
     try {
-      await saveTopList(me!.id, n as 3 | 5, L);
+      await saveTopList(n as 3 | 5, L);
       toast(target === '' ? 'เอาออกจากลิสต์แล้ว' : `วางไว้อันดับ ${Number(target) + 1} แล้ว`);
     } catch {
       setTops(prev);

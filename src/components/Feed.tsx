@@ -41,7 +41,7 @@ export function Feed() {
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    fetchFeed({ filter, sort, q: term, tag, me: me?.id ?? null, following: followingKey ? followingKey.split(',') : [] })
+    fetchFeed({ filter, sort, q: term, tag })
       .then((rs) => live && setRows(rs.map((r) => ({ r, likeBase: r.like_count - (likes.has(r.id) ? 1 : 0) }))))
       .catch(() => {
         if (live) {
@@ -58,7 +58,7 @@ export function Feed() {
 
   useEffect(() => {
     let live = true;
-    fetchFeed({ filter: 'all', sort: 'new', q: '', tag: null, me: null, following: [] }, 60).then((rs) => live && setLatest(rs)).catch(() => {});
+    fetchFeed({ filter: 'all', sort: 'new', q: '', tag: null }, 60).then((rs) => live && setLatest(rs)).catch(() => {});
     fetchRankings('all').then((rs) => live && setHot(rs.slice(0, 5))).catch(() => {});
     return () => {
       live = false;

@@ -3,11 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/app';
-import { supabase } from '@/lib/supabase';
+import { signIn, signUp } from '@/lib/data';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { session, me, toast } = useApp();
+  const { me, reloadMe, toast } = useApp();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,22 +17,22 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (session && me) router.replace('/');
-  }, [session, me, router]);
+    if (me) router.replace('/');
+  }, [me, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr('');
     setBusy(true);
-    const sb = supabase();
-    const { error } =
-      mode === 'in'
-        ? await sb.auth.signInWithPassword({ email, password })
-        : await sb.auth.signUp({ email, password, options: { data: { handle: handle.toLowerCase(), display_name: name.trim() } } });
-    setBusy(false);
-    if (error) {
-      setErr(error.message === 'Invalid login credentials' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : error.message);
+    try {
+      if (mode === 'in') await signIn(email, password);
+      else await signUp({ email, password, handle, display_name: name.trim() });
+      await reloadMe();
+    } catch (x) {
+      setErr((x as Error).message);
       return;
+    } finally {
+      setBusy(false);
     }
     toast(mode === 'in' ? 'ยินดีต้อนรับกลับมา' : 'สมัครเรียบร้อย มาเขียนรีวิวแรกกัน');
   }
@@ -77,7 +77,7 @@ export default function LoginPage() {
         </label>
         <label>
           รหัสผ่าน
-          <input className="in" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
+          <input className="in" type="password" required minLength={mode === 'up' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
         </label>
         {err && <p className="err">{err}</p>}
         <button className="btn pri" type="submit" disabled={busy}>

@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react';
 import { BADGES } from '@/lib/badges';
 import { MEDAL } from '@/lib/constants';
-import { fetchProfileByHandle, fetchStats, fetchTopList, fetchUserReviews, updateProfile } from '@/lib/data';
+import { fetchProfileByHandle, fetchStats, fetchTopList, fetchUserReviews, signOut, updateProfile } from '@/lib/data';
 import { f1 } from '@/lib/format';
-import { supabase } from '@/lib/supabase';
 import type { FeedReview, Profile, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { Avatar, Leaf, Visual, bgOf } from './ui';
@@ -50,7 +49,7 @@ export function ProfileView({ handle }: { handle: string }) {
     e.preventDefault();
     if (!me) return;
     try {
-      await updateProfile(me.id, { display_name: form.display_name.trim() || me.display_name, bio: form.bio.trim() });
+      await updateProfile({ display_name: form.display_name.trim() || me.display_name, bio: form.bio.trim() });
       await reloadMe();
       setP({ ...p!, display_name: form.display_name.trim() || p!.display_name, bio: form.bio.trim() });
       setEditing(false);
@@ -120,8 +119,13 @@ export function ProfileView({ handle }: { handle: string }) {
                       className="btn ghost"
                       type="button"
                       onClick={async () => {
-                        await supabase().auth.signOut();
-                        toast('ออกจากระบบแล้ว');
+                        try {
+                          await signOut();
+                          await reloadMe();
+                          toast('ออกจากระบบแล้ว');
+                        } catch {
+                          toast('ออกจากระบบไม่สำเร็จ');
+                        }
                       }}
                     >
                       ออกจากระบบ
