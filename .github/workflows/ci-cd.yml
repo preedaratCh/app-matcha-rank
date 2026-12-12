@@ -11,9 +11,19 @@ permissions:
 
 jobs:
   check:
-    name: Lint, types and build
+    name: Lint, build and test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      db:
+        image: mysql:8.4
+        ports: ['3307:3306']
+        env:
+          MYSQL_DATABASE: matcha
+          MYSQL_USER: matcha
+          MYSQL_PASSWORD: matcha
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -umatcha -pmatcha" --health-interval 3s --health-retries 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,11 +35,14 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-        env:
-          # Placeholders: this build only proves the code compiles. Hostinger builds the real one.
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
-          NEXT_PUBLIC_SITE_URL: https://matcha-rank.preedarat-c.com
+      - name: Migrations match the schema
+        run: npm run db:generate && test -z "$(git status --porcelain drizzle)"
+      - name: Test the API against MySQL
+        run: |
+          cp .env.example .env.local
+          npm start &
+          curl -sS --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/health
+          npm test
 
   deploy:
     name: Deploy to Hostinger
@@ -52,5 +65,7 @@ jobs:
         env:
           DEPLOY_DOMAIN: matcha-rank.preedarat-c.com
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          DB_HOST: ${{ vars.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
