@@ -40,7 +40,8 @@ const LOGO: Record<Provider, React.ReactNode> = {
 
 const ERRORS: Record<string, string> = {
   cancelled: 'ยังไม่ได้เข้าสู่ระบบ ลองใหม่ได้เลย',
-  setup: 'ช่องทางนี้ยังไม่ได้ตั้งค่า ลองช่องทางอื่นก่อนนะ',
+  setup: 'ช่องทางนี้ยังตั้งค่าไม่สมบูรณ์ ลองช่องทางอื่นก่อนนะ',
+  lost: 'สลับแอปกลับมาแล้วเข้าสู่ระบบไม่สำเร็จ กดอีกครั้งเพื่อเข้าสู่ระบบในหน้านี้แทน',
   failed: 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง',
 };
 
@@ -136,7 +137,7 @@ export function AuthScreen() {
           <div className="aopts">
             {options?.providers.map((p) => (
               // A full page load, not a <Link>: the address redirects to the provider.
-              <a key={p} className={`soc-${p}`} href={`/api/oauth/${p}`} aria-disabled={going !== null} onClick={(e) => go(e, p)}>
+              <a key={p} className={`soc-${p}`} href={`/api/oauth/${p}${p === 'line' && problem === 'lost' ? '?stay=1' : ''}`} aria-disabled={going !== null} onClick={(e) => go(e, p)}>
                 {LOGO[p]}
                 {going === p ? 'กำลังเปิด…' : `เข้าสู่ระบบด้วย ${LABEL[p]}`}
               </a>

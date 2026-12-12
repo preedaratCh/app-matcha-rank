@@ -164,6 +164,7 @@ test('a social sign-in nobody started here is refused', async () => {
   for (const path of ['line/callback?code=x&state=y', 'google/callback?code=x', 'nope/callback?code=x&state=', 'nope']) {
     const res = await fetch(`${BASE}/api/oauth/${path}`, { redirect: 'manual' });
     assert.match(res.headers.get('location') ?? '', /\/login\?error=/, path);
+    if (path.includes('state=y')) assert.match(res.headers.get('location'), /error=(lost|failed)$/);
     assert.ok(!res.headers.getSetCookie().some((c) => c.startsWith('matcha_session')), path);
   }
 });

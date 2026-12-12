@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { finishSignIn, isProvider, pageUrl } from '@/server/oauth';
+import { finishSignIn, isProvider, pageUrl, SignInError } from '@/server/oauth';
 
 /** Where the provider sends the browser back to. Always ends on a page, never on an error body. */
 export async function GET(req: Request, { params }: RouteContext<'/api/oauth/[provider]/callback'>) {
@@ -11,7 +11,7 @@ export async function GET(req: Request, { params }: RouteContext<'/api/oauth/[pr
     await finishSignIn(provider, query);
   } catch (e) {
     console.error('social sign-in failed:', (e as Error).message);
-    return NextResponse.redirect(pageUrl('/login?error=failed'));
+    return NextResponse.redirect(pageUrl(`/login?error=${e instanceof SignInError ? e.reason : 'failed'}`));
   }
   return NextResponse.redirect(pageUrl('/'));
 }

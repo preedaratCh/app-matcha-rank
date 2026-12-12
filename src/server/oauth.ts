@@ -47,8 +47,9 @@ export const pageUrl = (path: string) => site() + path;
 export const isProvider = (v: string): v is Provider => (PROVIDERS as readonly string[]).includes(v);
 
 function keys(p: Provider) {
-  const id = process.env[`${p.toUpperCase()}_CLIENT_ID`];
-  const secret = process.env[`${p.toUpperCase()}_CLIENT_SECRET`];
+  // Trimmed, because a space or line break is easily copied along with a key.
+  const id = process.env[`${p.toUpperCase()}_CLIENT_ID`]?.trim();
+  const secret = process.env[`${p.toUpperCase()}_CLIENT_SECRET`]?.trim();
   return id && secret ? { id, secret } : null;
 }
 export const isReady = (p: Provider) => !!keys(p);
@@ -56,8 +57,22 @@ export const isReady = (p: Provider) => !!keys(p);
 const COOKIE = 'matcha_oauth';
 const COOKIE_PATH = '/api/oauth';
 
-/** Remembers this attempt in a short-lived cookie and returns the provider's sign-in address. */
-export async function beginSignIn(p: Provider): Promise<string> {
+/** Why a sign-in failed, as the `error` value the sign-in page explains. */
+export class SignInError extends Error {
+  constructor(
+    readonly reason: 'lost' | 'setup',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Remembers this attempt in a short-lived cookie and returns the provider's sign-in address.
+ * LINE normally switches to its app and back, which on iOS can return to another browser or lose the
+ * attempt. `stay` signs in on LINE's web page instead, as LINE advises after such a failure.
+ */
+export async function beginSignIn(p: Provider, stay = false): Promise<string> {
   const key = keys(p);
   if (!key) throw new Error(`${p} is not configured`);
   const state = randomBytes(24).toString('base64url');
@@ -70,6 +85,7 @@ export async function beginSignIn(p: Provider): Promise<string> {
     maxAge: 600,
   });
   const q = new URLSearchParams({ response_type: 'code', client_id: key.id, redirect_uri: redirectUri(p), scope: CONFIG[p].scope, state });
+  if (p === 'line' && stay) q.set('disable_auto_login', 'true');
   if (CONFIG[p].pkce) {
     q.set('code_challenge', createHash('sha256').update(verifier).digest('base64url'));
     q.set('code_challenge_method', 'S256');
@@ -84,7 +100,8 @@ export async function finishSignIn(p: Provider, query: URLSearchParams) {
   jar.delete({ name: COOKIE, path: COOKIE_PATH });
   const key = keys(p);
   const code = query.get('code');
-  if (!key || !code || provider !== p || !same(state, query.get('state') ?? '')) throw new Error('state does not match');
+  if (!key || !code) throw new Error('no code in the reply');
+  if (provider !== p || !same(state, query.get('state') ?? '')) throw new SignInError('lost', provider ? 'state does not match' : 'this browser did not start the sign-in');
 
   const token = await getJson(CONFIG[p].token, {
     method: 'POST',
@@ -103,7 +120,7 @@ export async function finishSignIn(p: Provider, query: URLSearchParams) {
 }
 
 /** The LIFF app that opens this site inside LINE, once it and LINE sign-in are both set up. */
-export const liffId = () => (isReady('line') && process.env.LIFF_ID) || null;
+export const liffId = () => (isReady('line') && process.env.LIFF_ID?.trim()) || null;
 
 /**
  * Signs in with the access token LINE gives a LIFF app. The same person gets the same account as with
@@ -135,8 +152,13 @@ function same(a: string, b: string) {
 
 async function getJson(url: string, init: RequestInit): Promise<Raw> {
   const res = await fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(10_000) });
-  // The body can hold tokens, so only the status is reported.
-  if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
+  if (!res.ok) {
+    // The body can hold tokens, so only the status and the standard error name are reported.
+    const { error } = ((await res.json().catch(() => null)) ?? {}) as Raw;
+    const name = typeof error === 'string' && /^[a-z_]{1,40}$/i.test(error) ? ` ${error}` : '';
+    const message = `${new URL(url).host} answered ${res.status}${name}`;
+    throw /^ (invalid|unauthorized)_client$/i.test(name) ? new SignInError('setup', `${message}: check the client id and secret`) : new Error(message);
+  }
   return (await res.json()) as Raw;
 }
 
