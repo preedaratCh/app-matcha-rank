@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { fetchMe, setFollow, setLike } from '@/lib/data';
+import { liffLinkSettled, signInWithLiff, startLiff } from '@/lib/liff';
 import type { FeedReview, Profile } from '@/lib/types';
 import { Icon, Logo } from './ui';
 import { ReviewForm } from './ReviewForm';
@@ -70,7 +71,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetchMe()
+    void startLiff();
+    (async () => {
+      const d = await fetchMe();
+      // Inside LINE we already know who this is, so they never see the sign-in screen.
+      const signedIn = d ? d : (await signInWithLiff().catch(() => false)) ? await fetchMe() : null;
+      await liffLinkSettled();
+      return signedIn;
+    })()
       .then((d) => {
         setMe(d?.profile ?? null);
         setLikes(new Set(d?.likes));

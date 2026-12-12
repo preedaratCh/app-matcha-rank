@@ -167,3 +167,14 @@ test('a social sign-in nobody started here is refused', async () => {
     assert.ok(!res.headers.getSetCookie().some((c) => c.startsWith('matcha_session')), path);
   }
 });
+
+test('a LIFF token LINE did not issue for this site is refused', async () => {
+  const api = client();
+  // 404 while LIFF is not set up, 400 or 401 once it is.
+  for (const body of [{}, { access_token: 'made-up' }]) {
+    const r = await api('POST', 'auth/liff', body);
+    assert.ok([400, 401, 404].includes(r.status), String(r.status));
+    assert.deepEqual(r.headers.getSetCookie(), []);
+  }
+  assert.equal((await api('GET', 'me')).body, null);
+});

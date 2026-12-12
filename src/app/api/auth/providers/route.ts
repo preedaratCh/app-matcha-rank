@@ -1,7 +1,7 @@
 import { PROVIDERS } from '@/lib/constants';
 import { demoEnabled } from '@/server/auth';
 import { route } from '@/server/http';
-import { isReady } from '@/server/oauth';
+import { isReady, liffId } from '@/server/oauth';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,4 +9,5 @@ export const dynamic = 'force-dynamic';
 export const GET = route(async () => ({
   providers: PROVIDERS.filter((p) => process.env.NODE_ENV !== 'production' || isReady(p)),
   demo: demoEnabled(),
+  liffId: liffId(),
 }));

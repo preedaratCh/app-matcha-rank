@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans-thai": "^5.3.1",
     "@fontsource/mali": "^5.3.1",
+    "@line/liff": "^2.32.1",
     "drizzle-orm": "^0.45.4",
     "mysql2": "^3.26.6",
     "next": "16.5.1",

@@ -32,6 +32,16 @@ People sign in with LINE, Google or Facebook; there is no sign-up form. Create a
 
 `<site>` is `http://localhost:3000` locally and `https://matcha-rank.preedarat-c.com` live. Local values go in `.env.local`; live ones go in the site's environment variables in hPanel. The live site shows only the providers that are set up.
 
+### Inside LINE (LIFF)
+
+Opened through its LIFF link, the site signs people in as their LINE account without asking. To set it up:
+
+1. On the same LINE Login channel as above, open the LIFF tab and add an app: size Full, endpoint URL `<site>` with no path, scope `profile`.
+2. Set `LIFF_ID` to the LIFF ID it shows (like `1234567890-AbcdEfgh`), next to the two `LINE_` values.
+3. Share `https://liff.line.me/<LIFF ID>`. Add a path to open a page directly, such as `https://liff.line.me/<LIFF ID>/ranking`.
+
+The app must be on the same channel: tokens issued to any other channel are refused. LINE requires https, so testing on a phone needs the live site or an https tunnel.
+
 `PASSWORD_LOGIN=1` turns on email and password sign-in for the tests and, in development only, the demo account button. Never set it on the live site.
 
 ## Changing the database

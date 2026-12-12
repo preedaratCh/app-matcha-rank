@@ -6,6 +6,7 @@ import { getDb } from '@/db';
 import { accounts, sessions, users } from '@/db/schema';
 import { PROVIDERS, type Provider } from '@/lib/constants';
 import { duplicateKey, startSession } from './auth';
+import { HttpError } from './http';
 
 /** Who the provider says this is. `email` is set only when the provider has verified it. */
 type Identity = { id: string; name: string; email: string | null };
@@ -99,6 +100,32 @@ export async function finishSignIn(p: Provider, query: URLSearchParams) {
   const who = CONFIG[p].read(await getJson(CONFIG[p].profile, { headers: { Authorization: `Bearer ${str(token.access_token)}` } }));
   if (!who.id) throw new Error('no account id in the profile');
   await startSession(await userFor(p, who));
+}
+
+/** The LIFF app that opens this site inside LINE, once it and LINE sign-in are both set up. */
+export const liffId = () => (isReady('line') && process.env.LIFF_ID) || null;
+
+/**
+ * Signs in with the access token LINE gives a LIFF app. The same person gets the same account as with
+ * the LINE button, because the LIFF app belongs to the same LINE Login channel.
+ */
+export async function signInLiff(body: Raw) {
+  const key = keys('line');
+  if (!key || !liffId()) throw new HttpError(404, 'ไม่พบข้อมูล');
+  const token = str(body.access_token);
+  if (!token || token.length > 2000) throw new HttpError(400, 'ข้อมูลไม่ถูกต้อง');
+  let who: Identity;
+  try {
+    // Any LINE app can get a token for its own visitors, so one issued to another channel proves nothing here.
+    const info = await getJson(`https://api.line.me/oauth2/v2.1/verify?${new URLSearchParams({ access_token: token })}`, {});
+    if (info.client_id !== key.id || !(Number(info.expires_in) > 0)) throw new Error('the token is for another channel or has expired');
+    who = CONFIG.line.read(await getJson(CONFIG.line.profile, { headers: { Authorization: `Bearer ${token}` } }));
+    if (!who.id) throw new Error('no account id in the profile');
+  } catch (e) {
+    console.error('LIFF sign-in failed:', (e as Error).message);
+    throw new HttpError(401, 'เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง');
+  }
+  await startSession(await userFor('line', who));
 }
 
 function same(a: string, b: string) {

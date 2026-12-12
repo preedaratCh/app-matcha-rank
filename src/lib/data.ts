@@ -15,9 +15,11 @@ async function api<T = void>(method: string, path: string, body?: unknown): Prom
   return data as T;
 }
 
-/** The sign-in buttons to show; `demo` is true only in development. */
-export const fetchProviders = () => api<{ providers: Provider[]; demo: boolean }>('GET', 'auth/providers');
+/** The sign-in buttons to show; `demo` is true only in development, `liffId` is null until LIFF is set up. */
+export const fetchProviders = () => api<{ providers: Provider[]; demo: boolean; liffId: string | null }>('GET', 'auth/providers');
 export const signInDemo = () => api('POST', 'auth/demo');
+/** Signs in with the access token that LINE gave the LIFF app. */
+export const signInLiff = (access_token: string) => api('POST', 'auth/liff', { access_token });
 export const signOut = () => api('POST', 'auth/logout');
 
 /** The signed-in user with the ids they like and follow, or null. */

@@ -6,6 +6,7 @@ import { BADGES } from '@/lib/badges';
 import { MEDAL } from '@/lib/constants';
 import { fetchProfileByHandle, fetchStats, fetchTopList, fetchUserReviews, signOut, updateProfile } from '@/lib/data';
 import { f1 } from '@/lib/format';
+import { rememberSignedOut } from '@/lib/liff';
 import type { FeedReview, Profile, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { Avatar, Leaf, Visual, bgOf } from './ui';
@@ -50,6 +51,7 @@ export function ProfileView({ handle }: { handle: string }) {
   async function leave() {
     try {
       await signOut();
+      rememberSignedOut();
       await reloadMe();
       router.push('/');
       toast('ออกจากระบบแล้ว');

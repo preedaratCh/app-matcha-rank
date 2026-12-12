@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { TIER_COLOR, type Drink, type Provider, type Tier } from '@/lib/constants';
 import { inLine } from '@/lib/browser';
 import { fetchProviders, signInDemo } from '@/lib/data';
+import { signInWithLiff } from '@/lib/liff';
 import { useApp } from './app';
 import { Cup, bgOf } from './ui';
 
@@ -79,6 +80,22 @@ export function AuthScreen() {
     return () => window.removeEventListener('pageshow', back);
   }, []);
 
+  /** Inside LIFF the LINE button signs in on the spot; anywhere else the link goes to the provider. */
+  async function go(e: React.MouseEvent<HTMLAnchorElement>, p: Provider) {
+    if (going) return e.preventDefault();
+    setGoing(p);
+    if (p !== 'line' || !inLine()) return;
+    const { href } = e.currentTarget;
+    e.preventDefault();
+    try {
+      if (!(await signInWithLiff(true))) return location.assign(href);
+      await reloadMe();
+    } catch (x) {
+      toast((x as Error).message);
+      setGoing(null);
+    }
+  }
+
   async function demo() {
     try {
       await signInDemo();
@@ -119,7 +136,7 @@ export function AuthScreen() {
           <div className="aopts">
             {options?.providers.map((p) => (
               // A full page load, not a <Link>: the address redirects to the provider.
-              <a key={p} className={`soc-${p}`} href={`/api/oauth/${p}`} aria-disabled={going !== null} onClick={(e) => (going ? e.preventDefault() : setGoing(p))}>
+              <a key={p} className={`soc-${p}`} href={`/api/oauth/${p}`} aria-disabled={going !== null} onClick={(e) => go(e, p)}>
                 {LOGO[p]}
                 {going === p ? 'กำลังเปิด…' : `เข้าสู่ระบบด้วย ${LABEL[p]}`}
               </a>
