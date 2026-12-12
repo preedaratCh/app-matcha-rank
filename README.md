@@ -35,4 +35,18 @@ The seed script prints the demo login. Its password is in `scripts/seed.mjs`, an
 
 ## Deploy
 
-Create a Supabase project, run the migration (`npx supabase link` then `npx supabase db push`), set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL` on the host, and deploy the Next.js app. Turn on email confirmation in Supabase Auth for production.
+`.github/workflows/ci-cd.yml` runs lint, types and a build on every pull request and push. A push to `main` that passes is then deployed to https://matcha-rank.preedarat-c.com by `scripts/deploy-hostinger.sh`, which has Hostinger build the commit and waits until that commit is live. **Each deploy overwrites the contents of that website.**
+
+One-time setup:
+
+1. Create a Supabase project and run the migration: `npx supabase link`, then `npx supabase db push`. Migrations are not part of the pipeline, so repeat `db push` when you add one.
+2. In Supabase Auth, set the Site URL to `https://matcha-rank.preedarat-c.com` and turn on email confirmation.
+3. In the GitHub repository, under Settings → Secrets and variables → Actions, add:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `HOSTINGER_API_TOKEN` | API token from Hostinger hPanel |
+| Variable | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| Variable | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon or publishable key, never the service role key |
+
+To deploy again without a new commit, use Run workflow on the Actions tab.
