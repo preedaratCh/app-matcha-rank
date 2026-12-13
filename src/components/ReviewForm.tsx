@@ -14,22 +14,24 @@ import { Dialog, Icon, Seg } from './ui';
 type Kind = 'cafe' | 'powder';
 const initialScores = (): Record<ScoreKey | 'vibe', number> => ({ umami: 4, strong: 4, aroma: 4, color: 4, value: 4, vibe: 4 });
 
-export function ReviewForm({ open, onClose }: { open: boolean; onClose: () => void }) {
+export type ComposePreset = { kind: Kind; name: string };
+
+export function ReviewForm({ open, n, preset, onClose }: { open: boolean; /** Changes on every opening, so the form starts fresh. */ n: number; preset?: ComposePreset; onClose: () => void }) {
   const { t } = useT();
   return (
     <Dialog open={open} onClose={onClose} header={<h2>{t.form.title}</h2>} keepOpen>
-      <Form onDone={onClose} />
+      <Form key={n} preset={preset} onDone={onClose} />
     </Dialog>
   );
 }
 
-function Form({ onDone }: { onDone: () => void }) {
+function Form({ preset, onDone }: { preset?: ComposePreset; onDone: () => void }) {
   const { me, toast, refresh, share } = useApp();
   const { t } = useT();
-  const [kind, setKind] = useState<Kind>('cafe');
-  const [name, setName] = useState('');
+  const [kind, setKind] = useState<Kind>(preset?.kind ?? 'cafe');
+  const [name, setName] = useState(preset?.name ?? '');
   const [menu, setMenu] = useState('');
-  const [drink, setDrink] = useState<Drink>('latte');
+  const [drink, setDrink] = useState<Drink>(preset?.kind === 'powder' ? 'powder' : 'latte');
   const [price, setPrice] = useState('');
   const [grade, setGrade] = useState('Premium');
   const [sweet, setSweet] = useState(25);

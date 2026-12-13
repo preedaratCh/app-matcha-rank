@@ -284,11 +284,11 @@ select.chip { font-size: 15px; min-height: 46px; padding-left: 18px; background-
 .stats b { display: block; font: 650 22px/1.2 var(--display); font-variant-numeric: tabular-nums; }
 .stats span { font-size: 12.5px; color: var(--mute); }
 .hot { display: grid; gap: 4px; margin: 0 -8px; }
-.hot button { display: grid; grid-template-columns: 26px 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: none; border: 0; padding: 6px 8px; text-align: left; border-radius: var(--r-sm); transition: background-color .2s; }
-.hot button:hover { background: var(--panel); }
+.hot a, .hot button { display: grid; grid-template-columns: 26px 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: none; border: 0; padding: 6px 8px; text-align: left; border-radius: var(--r-sm); transition: background-color .2s; }
+.hot a:hover, .hot button:hover { background: var(--panel); }
 .hot .cv { width: 46px; height: 46px; border-radius: 12px; padding: 4px; }
 .hot em { font: 650 18px var(--display); font-style: normal; color: var(--mute); text-align: center; }
-.hot button:nth-child(1) em { color: var(--gold); }
+.hot > :nth-child(1) em { color: var(--gold); }
 .hot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 15px; }
 .hot span.v { font: 650 17px var(--display); color: var(--brand); font-variant-numeric: tabular-nums; }
 
@@ -810,3 +810,46 @@ html[data-morph] dialog, html[data-morph] dialog::backdrop { transition: none; }
 .mecard .inner > .btn + .btn { margin-top: 8px; }
 .invited { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-m, 14px); background: var(--brand-soft); color: var(--brand); font-size: 14px; line-height: 1.45; }
 .invited .i { flex: none; width: 18px; height: 18px; }
+
+/* Place page */
+.pl { max-width: 1040px; margin: 0 auto; }
+.plh { cursor: default; padding: 34px 36px; margin-bottom: 30px; }
+.plh h1 { font-size: clamp(28px, 4.4vw, 44px); margin: 8px 0 6px; text-wrap: balance; color: inherit; }
+.plh .eyebrow svg.i { width: 15px; height: 15px; }
+.plact { display: flex; flex-wrap: wrap; gap: 8px; }
+.plact .go { border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14.5px; }
+.plact .gl { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 99px; border: 1px solid rgb(244 247 234 / .28); background: rgb(244 247 234 / .08); color: #f4f7ea; font: 600 14.5px var(--ui); cursor: pointer; text-decoration: none; transition: background .2s; max-width: 100%; }
+.plact .gl:hover { background: rgb(244 247 234 / .16); }
+.plact .gl svg.i, .plact .go svg.i { width: 16px; height: 16px; flex: none; }
+.plact :active { transform: scale(.97); }
+.plh .art .ph { width: min(100%, 260px); aspect-ratio: 1; object-fit: cover; border-radius: var(--r-xl); box-shadow: 0 20px 40px -18px rgb(0 0 0 / .6); }
+.plgrid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; }
+.plgrid h2 { font-size: 20px; display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
+.plgrid h2 svg.i { color: var(--brand-2); }
+.plside { position: sticky; top: 84px; display: grid; }
+.plside .bars { margin: 0 0 26px; }
+.plside .bars div { grid-template-columns: 96px minmax(0, 1fr) 32px; }
+.plside .tags { margin-bottom: 26px; }
+.menus { list-style: none; margin: 0 0 26px; padding: 6px 0; background: var(--card); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line); }
+.menus li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 18px; font-size: 14.5px; }
+.menus li + li { border-top: 1px solid var(--line); }
+.menus b { color: var(--mute); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .plgrid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .plside { position: static; }
+}
+@media (max-width: 600px) {
+  .plh { grid-template-columns: minmax(0, 1fr); padding: 26px 22px; }
+  .plh .art { order: -1; min-height: 150px; }
+  .plh .art .cup { width: 160px; }
+  .plh .art .ph { width: 170px; }
+}
+
+/* Links to a place page */
+.stretch { color: inherit; text-decoration: none; }
+.stretch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.row, .pod > div { position: relative; }
+.row .lk { position: relative; z-index: 1; }
+.plink { color: inherit; text-decoration: none; }
+.plink:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-color: color-mix(in oklab, var(--brand) 55%, transparent); }
+.hot a { color: inherit; text-decoration: none; }

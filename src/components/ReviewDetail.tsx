@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { SCORE_KEYS } from '@/lib/constants';
 import { addComment, deleteComment, deleteReview, fetchComments, fetchReview } from '@/lib/data';
-import { f1, hostOf, safeLink } from '@/lib/format';
+import { f1, hostOf, placeHref, safeLink } from '@/lib/format';
 import { ago, milkLabel } from '@/lib/i18n';
 import type { Comment, FeedReview } from '@/lib/types';
 import { useApp } from './app';
@@ -132,7 +132,11 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
       </div>
       <div className="dtitle">
         <div>
-          <h2>{r.name}</h2>
+          <h2>
+            <Link className="plink" href={placeHref(r.kind, r.name)} onClick={onClose}>
+              {r.name}
+            </Link>
+          </h2>
           <p className="meta">{r.menu || t.drinks[r.drink]}</p>
         </div>
         <span className="kind">{r.kind === 'powder' ? t.common.homeBrew : t.common.cafe}</span>

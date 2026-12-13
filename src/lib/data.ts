@@ -2,7 +2,7 @@
 
 import type { Provider } from './constants';
 import { DICTS, LANG_COOKIE, asLang } from './i18n';
-import type { Comment, FeedReview, PlaceRanking, Profile, ProfileStats, Review } from './types';
+import type { Comment, FeedReview, PlaceDetail, PlaceRanking, Profile, ProfileStats, Review } from './types';
 
 /** The language picked on this device, from the same cookie the server reads. */
 const pageLang = () => asLang(new RegExp(`(?:^|;\\s*)${LANG_COOKIE}=([^;]+)`).exec(document.cookie)?.[1]);
@@ -44,6 +44,7 @@ export const fetchReview = (id: string) => api<FeedReview | null>('GET', `review
 
 export const fetchUserReviews = (userId: string) => api<FeedReview[]>('GET', `reviews?user=${userId}&limit=500`);
 
+export const fetchPlace = (kind: 'cafe' | 'powder', name: string) => api<PlaceDetail>('GET', `places/${kind}/${encodeURIComponent(name.trim())}`);
 export const fetchRankings = (kind: 'all' | 'cafe' | 'powder') => api<PlaceRanking[]>('GET', `rankings?kind=${kind}`);
 
 /** Every tag in use, most used first. */

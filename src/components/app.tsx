@@ -9,7 +9,7 @@ import { liffLinkSettled, signInWithLiff, startLiff } from '@/lib/liff';
 import type { FeedReview, Profile } from '@/lib/types';
 import { LangSwitch, useT } from './i18n';
 import { Avatar, Icon, Logo, useSlidingPill } from './ui';
-import { ReviewForm } from './ReviewForm';
+import { ReviewForm, type ComposePreset } from './ReviewForm';
 import { ReviewDialog } from './ReviewDetail';
 import { ShareDialog, type ShareTarget } from './ShareDialog';
 
@@ -26,7 +26,8 @@ type App = {
   requireAuth: () => boolean;
   toggleLike: (r: Pick<FeedReview, 'id'>, on?: boolean) => Promise<void>;
   toggleFollow: (userId: string) => Promise<void>;
-  compose: () => void;
+  /** Opens the review form, with the place filled in when one is given. */
+  compose: (preset?: ComposePreset) => void;
   /** `from` is the review already on screen and its picture, which then grows into the dialog. */
   openReview: (id: string, focusComments?: boolean, from?: { review: FeedReview; el: Element | null }) => void;
   share: (t: ShareTarget) => void;
@@ -51,7 +52,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   // `on` is false while the toast slides away, so its text stays until it is gone.
   const [msg, setMsg] = useState<{ text: string; n: number; on: boolean } | null>(null);
-  const [composing, setComposing] = useState(false);
+  // `n` gives each opening a fresh form.
+  const [composing, setComposing] = useState<{ n: number; preset?: ComposePreset } | null>(null);
   const [detail, setDetail] = useState<{ id: string; comments: boolean; seed?: FeedReview } | null>(null);
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -174,8 +176,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       requireAuth,
       toggleLike,
       toggleFollow,
-      compose: () => {
-        if (requireAuth()) setComposing(true);
+      compose: (preset) => {
+        if (requireAuth()) setComposing((c) => ({ n: (c?.n ?? 0) + 1, preset }));
       },
       openReview: (id, comments = false, from) => openWithMorph({ id, comments, seed: from?.review }, from?.el ?? null),
       share: (t) => setShareTarget(t),
@@ -187,7 +189,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx value={value}>
       {children}
-      <ReviewForm open={composing} onClose={() => setComposing(false)} />
+      <ReviewForm open={!!composing} n={composing?.n ?? 0} preset={composing?.preset} onClose={() => setComposing(null)} />
       <ReviewDialog target={detail} onClose={() => setDetail(null)} />
       <ShareDialog target={shareTarget} onClose={() => setShareTarget(null)} />
       <div ref={toastRef} popover="manual" className={`toast ${msg?.on ? 'on' : ''}`} role="status">
@@ -245,7 +247,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LangSwitch />
             {me ? (
               <>
-                <button className="btn pri newb" type="button" onClick={compose}>
+                <button className="btn pri newb" type="button" onClick={() => compose()}>
                   <Icon name="plus" />
                   {t.common.writeReview}
                 </button>
@@ -286,7 +288,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t.nav[n.key]}
           </Link>
         ))}
-        <button type="button" className="plus" onClick={compose} aria-label={t.common.writeReview}>
+        <button type="button" className="plus" onClick={() => compose()} aria-label={t.common.writeReview}>
           <span>
             <Icon name="plus" />
           </span>

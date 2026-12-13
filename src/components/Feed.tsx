@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchFeed, fetchRankings, fetchStats, type FeedQuery } from '@/lib/data';
-import { f1 } from '@/lib/format';
+import { f1, placeHref } from '@/lib/format';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { useT } from './i18n';
@@ -97,7 +97,7 @@ export function Feed() {
         </div>
         {hot[0] && !tag && <Spotlight g={hot[0]} />}
         <div className="stories">
-          <button className="sto" type="button" onClick={compose}>
+          <button className="sto" type="button" onClick={() => compose()}>
             <span className="ring seen">
               <span className="add">
                 <Icon name="plus" />
@@ -146,7 +146,7 @@ export function Feed() {
             <div className="empty rise">
               <b>{filter === 'follow' ? t.feed.emptyFollow : filter === 'mine' ? t.feed.emptyMine : t.feed.emptyAll}</b>
               <span>{t.feed.emptyHint}</span>
-              <button className="btn pri" type="button" onClick={compose}>
+              <button className="btn pri" type="button" onClick={() => compose()}>
                 <Icon name="plus" />
                 {t.common.writeReview}
               </button>
@@ -196,14 +196,14 @@ export function Feed() {
           </h3>
           <div className="hot">
             {hot.map((g, i) => (
-              <button key={g.name + g.kind} type="button" onClick={() => setQ(g.name)}>
+              <Link key={g.name + g.kind} href={placeHref(g.kind, g.name)}>
                 <em>{i + 1}</em>
                 <span className="cv" style={{ background: bgOf(g.drink) }}>
                   <Cup drink={g.drink} color={g.color} />
                 </span>
                 <b>{g.name}</b>
                 <span className="v">{f1(g.score)}</span>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -231,7 +231,7 @@ export function Feed() {
 function Spotlight({ g }: { g: PlaceRanking }) {
   const { t } = useT();
   return (
-    <Link className="spot" href="/ranking" style={tintOf(g.drink)}>
+    <Link className="spot" href={placeHref(g.kind, g.name)} style={tintOf(g.drink)}>
       <div>
         <span className="eyebrow">
           <Icon name="trophy" />
@@ -249,7 +249,7 @@ function Spotlight({ g }: { g: PlaceRanking }) {
           <small>/5</small>
         </div>
         <span className="go">
-          {t.feed.seeRanking}
+          {t.feed.seePlace}
           <Icon name="arrow" />
         </span>
       </div>

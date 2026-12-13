@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { TIER_COLOR } from '@/lib/constants';
-import { f1, hostOf, metaLine, safeLink } from '@/lib/format';
+import { f1, hostOf, metaLine, placeHref, safeLink } from '@/lib/format';
 import { ago } from '@/lib/i18n';
 import type { FeedReview } from '@/lib/types';
 import { useApp } from './app';
@@ -90,7 +90,11 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
             {t.common.share}
           </button>
         </div>
-        <h3>{r.name}</h3>
+        <h3>
+          <Link className="plink" href={placeHref(r.kind, r.name)}>
+            {r.name}
+          </Link>
+        </h3>
         <p className="meta">{metaLine(t, r)}</p>
         {r.tags.length > 0 && (
           <div className="tags">

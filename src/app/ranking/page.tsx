@@ -1,12 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/app';
 import { useT } from '@/components/i18n';
 import { CountUp, Cup, Page, PageHead, Seg, SkRows, bgOf, stagger, tintOf } from '@/components/ui';
 import { MEDAL } from '@/lib/constants';
 import { fetchRankings } from '@/lib/data';
-import { f1, hostOf, safeLink } from '@/lib/format';
+import { f1, hostOf, placeHref, safeLink } from '@/lib/format';
 import type { PlaceRanking } from '@/lib/types';
 
 const KINDS = ['all', 'cafe', 'powder'] as const;
@@ -47,7 +48,11 @@ export default function RankingPage() {
                 <b>
                   <CountUp value={g.score} decimals={1} />
                 </b>
-                <span>{g.name}</span>
+                <span>
+                  <Link className="stretch" href={placeHref(g.kind, g.name)}>
+                    {g.name}
+                  </Link>
+                </span>
                 <small>{t.common.nReviews(g.review_count)}</small>
               </div>
             </div>
@@ -80,7 +85,11 @@ export default function RankingPage() {
                 <Cup drink={g.drink} color={g.color} />
               </span>
               <div>
-                <h3>{g.name}</h3>
+                <h3>
+                  <Link className="stretch" href={placeHref(g.kind, g.name)}>
+                    {g.name}
+                  </Link>
+                </h3>
                 <p>
                   <span>{g.kind === 'powder' ? t.common.homeBrew : t.common.cafe}</span>
                   <span>·</span>

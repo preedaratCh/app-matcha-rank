@@ -2,6 +2,7 @@
 
 import { INVITE_COOKIE } from '@/lib/invite';
 import { siteUrl } from '@/lib/format';
+import { shareOrCopy } from '@/lib/shareLink';
 import { useApp } from './app';
 import { useT } from './i18n';
 import { Icon } from './ui';
@@ -13,20 +14,9 @@ export function InviteButton({ className = 'btn outline' }: { className?: string
   if (!me) return null;
 
   async function invite() {
-    const url = `${siteUrl()}/i/${me!.handle}`;
-    if (navigator.share) {
-      try {
-        return await navigator.share({ text: t.invite.text, url });
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${t.invite.text} ${url}`);
-      toast(t.invite.copied);
-    } catch {
-      toast(t.invite.failed);
-    }
+    const done = await shareOrCopy(t.invite.text, `${siteUrl()}/i/${me!.handle}`);
+    if (done === 'copied') toast(t.invite.copied);
+    if (done === 'failed') toast(t.invite.failed);
   }
 
   return (
