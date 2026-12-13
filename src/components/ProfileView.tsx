@@ -3,13 +3,14 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BADGES } from '@/lib/badges';
+import { celebrate } from '@/lib/celebrate';
 import { MEDAL } from '@/lib/constants';
 import { fetchProfileByHandle, fetchStats, fetchTopList, fetchUserReviews, signOut, updateProfile } from '@/lib/data';
 import { f1 } from '@/lib/format';
 import { rememberSignedOut } from '@/lib/liff';
 import type { FeedReview, Profile, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Icon, Leaf, Page, SkRows, Star, Visual, bgOf, hueVars, stagger } from './ui';
+import { Avatar, CountUp, Icon, Leaf, Page, SkRows, Star, Visual, bgOf, hueVars, stagger } from './ui';
 
 export function ProfileView({ handle }: { handle: string }) {
   const { me, following, toggleFollow, openReview, share, version, toast, reloadMe } = useApp();
@@ -40,6 +41,24 @@ export function ProfileView({ handle }: { handle: string }) {
       live = false;
     };
   }, [handle, version]);
+
+  // Cheer when the owner sees a badge they did not have on their last visit.
+  const mine = !!p && me?.id === p.id && rs.length > 0;
+  const earnedKey = mine ? BADGES.filter((b) => b.earned(rs)).map((b) => b.name).join('|') : '';
+  useEffect(() => {
+    if (!mine || !p) return;
+    const key = `matcha-badges:${p.id}`;
+    const seen = localStorage.getItem(key);
+    localStorage.setItem(key, earnedKey);
+    if (seen === null) return;
+    const fresh = earnedKey.split('|').filter((n) => n && !seen.split('|').includes(n));
+    if (!fresh.length) return;
+    const t = setTimeout(() => {
+      celebrate();
+      toast(`ได้ badge ใหม่: ${fresh.join(', ')}`);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [mine, earnedKey, p, toast]);
 
   if (p === undefined)
     return (
@@ -172,16 +191,28 @@ export function ProfileView({ handle }: { handle: string }) {
               {p.bio && <p className="bio">{p.bio}</p>}
               <div className="pst">
                 <span>
-                  <b>{stats?.review_count ?? rs.length}</b> รีวิว
+                  <b>
+                    <CountUp value={stats?.review_count ?? rs.length} />
+                  </b>{' '}
+                  รีวิว
                 </span>
                 <span>
-                  <b>{(stats?.follower_count ?? 0).toLocaleString()}</b> ผู้ติดตาม
+                  <b>
+                    <CountUp value={stats?.follower_count ?? 0} />
+                  </b>{' '}
+                  ผู้ติดตาม
                 </span>
                 <span>
-                  <b>{stats?.following_count ?? 0}</b> กำลังติดตาม
+                  <b>
+                    <CountUp value={stats?.following_count ?? 0} />
+                  </b>{' '}
+                  กำลังติดตาม
                 </span>
                 <span>
-                  <b>{(stats?.like_count ?? 0).toLocaleString()}</b> ไลก์
+                  <b>
+                    <CountUp value={stats?.like_count ?? 0} />
+                  </b>{' '}
+                  ไลก์
                 </span>
               </div>
             </>
@@ -196,7 +227,7 @@ export function ProfileView({ handle }: { handle: string }) {
       {top3.length ? (
         <div className="pin">
           {top3.map((r, i) => (
-            <button key={r.id} className="pc rise" style={stagger(i)} type="button" onClick={() => openReview(r.id)}>
+            <button key={r.id} className="pc rise" style={stagger(i)} type="button" onClick={(e) => openReview(r.id, false, { review: r, el: e.currentTarget.querySelector('.pv') })}>
               <span className="pv" style={{ background: bgOf(r.drink) }}>
                 <Visual r={r} />
                 <em className="md" style={{ background: MEDAL[i] }}>
@@ -247,7 +278,7 @@ export function ProfileView({ handle }: { handle: string }) {
       ) : (
         <div className="pg">
           {rs.map((r, i) => (
-            <button key={r.id} className="gi rise" type="button" style={{ background: bgOf(r.drink), ...stagger(i) }} data-name={r.name} onClick={() => openReview(r.id)} aria-label={r.name}>
+            <button key={r.id} className="gi rise" type="button" style={{ background: bgOf(r.drink), ...stagger(i) }} data-name={r.name} onClick={(e) => openReview(r.id, false, { review: r, el: e.currentTarget })} aria-label={r.name}>
               <Visual r={r} />
               <span className="gs">{f1(r.score)}</span>
             </button>

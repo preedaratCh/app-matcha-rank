@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { DRINKS, GRADES, MILKS, SCORE_KEYS, SCORE_LABEL, SWEETS, TIERS, TIER_COLOR, type Drink, type ScoreKey, type Tier } from '@/lib/constants';
 import { createReview, fetchReview, shrinkPhoto } from '@/lib/data';
+import { celebrate } from '@/lib/celebrate';
 import { f1, scoreOf } from '@/lib/format';
 import { useApp } from './app';
 import { TagInput, withTag } from './TagInput';
@@ -91,6 +92,7 @@ function Form({ onDone }: { onDone: () => void }) {
       );
       refresh();
       onDone();
+      celebrate();
       const r = await fetchReview(id);
       if (r) share({ type: 'review', review: r, title: 'โพสต์แล้ว แชร์ไปอวดเลย' });
     } catch (x) {

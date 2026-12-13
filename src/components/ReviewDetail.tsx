@@ -7,25 +7,25 @@ import { addComment, deleteComment, deleteReview, fetchComments, fetchReview } f
 import { ago, f1, hostOf, safeLink } from '@/lib/format';
 import type { Comment, FeedReview } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Dialog, Icon, SkRows, Star, Visual, bgOf } from './ui';
+import { Avatar, Dialog, Icon, SkRows, Star, Visual, bgOf, tilt, tintOf } from './ui';
 
-export function ReviewDialog({ target, onClose }: { target: { id: string; comments: boolean } | null; onClose: () => void }) {
+export function ReviewDialog({ target, onClose }: { target: { id: string; comments: boolean; seed?: FeedReview } | null; onClose: () => void }) {
   return (
     <Dialog open={!!target} onClose={onClose} header={<h2>รีวิว</h2>}>
-      {target && <ReviewDetail id={target.id} focusComments={target.comments} onClose={onClose} />}
+      {target && <ReviewDetail id={target.id} focusComments={target.comments} seed={target.seed} onClose={onClose} />}
     </Dialog>
   );
 }
 
 /** Full review with all scores, facts and comments. Used in the dialog and on /r/[id]. */
-export function ReviewDetail({ id, focusComments = false, onClose }: { id: string; focusComments?: boolean; onClose?: () => void }) {
+export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id: string; focusComments?: boolean; /** Shown at once while the full review loads. */ seed?: FeedReview; onClose?: () => void }) {
   const { me, likes, toggleLike, share, toast, requireAuth, refresh, version } = useApp();
-  const [r, setR] = useState<FeedReview | null | undefined>(undefined);
+  const [r, setR] = useState<FeedReview | null | undefined>(seed?.id === id ? seed : undefined);
   const [cs, setCs] = useState<Comment[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const [likeBase, setLikeBase] = useState(0);
+  const [likeBase, setLikeBase] = useState(seed?.id === id ? seed.like_count - (likes.has(id) ? 1 : 0) : 0);
 
   useEffect(() => {
     let live = true;
@@ -118,8 +118,9 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
           </small>
         </span>
       </Link>
-      <div className="dv" style={{ background: bgOf(r.drink) }}>
+      <div className="dv pic live tilt" style={{ background: bgOf(r.drink), ...tintOf(r.drink), viewTransitionName: 'hero' }} {...tilt(5)}>
         <Visual r={r} />
+        <span className="glare" aria-hidden />
         <span className="stk">
           <Star />
           <b>{f1(r.score)}</b>

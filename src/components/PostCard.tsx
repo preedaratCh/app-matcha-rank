@@ -6,7 +6,7 @@ import { DRINKS, TIER_COLOR } from '@/lib/constants';
 import { ago, f1, hostOf, metaLine, safeLink } from '@/lib/format';
 import type { FeedReview } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Icon, Star, Visual, bgOf, stagger } from './ui';
+import { Avatar, Icon, Star, Visual, bgOf, stagger, tilt, tintOf } from './ui';
 
 const BIG_HEART = (
   <svg viewBox="0 0 24 24" aria-hidden>
@@ -19,6 +19,8 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
   const { me, likes, following, toggleLike, toggleFollow, openReview, share } = useApp();
   const [burst, setBurst] = useState(0);
   const lastTap = useRef(0);
+  const pic = useRef<HTMLDivElement>(null);
+  const open = (comments = false) => openReview(r.id, comments, { review: r, el: pic.current });
   const liked = likes.has(r.id);
   const lk = safeLink(r.link);
   const mine = me?.id === r.user_id;
@@ -34,7 +36,7 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
   }
 
   return (
-    <article className="post rise" style={stagger(i)}>
+    <article className="post rise" style={{ ...stagger(i), ...tintOf(r.drink) }}>
       <div className="ph">
         <Link className="who" href={`/u/${r.handle}`}>
           <Avatar name={r.display_name} hue={r.hue} />
@@ -52,8 +54,9 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
         )}
         <span className="kind">{r.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
       </div>
-      <div className="pic" style={{ background: bgOf(r.drink) }} onPointerUp={onPicTap}>
+      <div ref={pic} className="pic live tilt" style={{ background: bgOf(r.drink) }} onPointerUp={onPicTap} {...tilt()}>
         <Visual r={r} />
+        <span className="glare" aria-hidden />
         <span className="stk">
           <Star />
           <b>{f1(r.score)}</b>
@@ -76,7 +79,7 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
             <Icon name="heart" />
             {likeBase + (liked ? 1 : 0)}
           </button>
-          <button type="button" aria-label="คอมเมนต์" onClick={() => openReview(r.id, true)}>
+          <button type="button" aria-label="คอมเมนต์" onClick={() => open(true)}>
             <Icon name="comment" />
             {r.comment_count}
           </button>
@@ -103,7 +106,7 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
             <span>{hostOf(lk)}</span>
           </a>
         )}
-        <button className="more" type="button" onClick={() => openReview(r.id)}>
+        <button className="more" type="button" onClick={() => open()}>
           ดูคะแนนละเอียด{r.comment_count ? ` และ ${r.comment_count} คอมเมนต์` : ''}
           <Icon name="arrow" />
         </button>

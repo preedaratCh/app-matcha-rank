@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { fetchMe, setFollow, setLike } from '@/lib/data';
 import { liffLinkSettled, signInWithLiff, startLiff } from '@/lib/liff';
 import type { FeedReview, Profile } from '@/lib/types';
@@ -25,7 +26,8 @@ type App = {
   toggleLike: (r: Pick<FeedReview, 'id'>, on?: boolean) => Promise<void>;
   toggleFollow: (userId: string) => Promise<void>;
   compose: () => void;
-  openReview: (id: string, focusComments?: boolean) => void;
+  /** `from` is the review already on screen and its picture, which then grows into the dialog. */
+  openReview: (id: string, focusComments?: boolean, from?: { review: FeedReview; el: Element | null }) => void;
   share: (t: ShareTarget) => void;
   /** Call after signing in or out, or editing the profile. */
   reloadMe: () => Promise<void>;
@@ -48,7 +50,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // `on` is false while the toast slides away, so its text stays until it is gone.
   const [msg, setMsg] = useState<{ text: string; n: number; on: boolean } | null>(null);
   const [composing, setComposing] = useState(false);
-  const [detail, setDetail] = useState<{ id: string; comments: boolean } | null>(null);
+  const [detail, setDetail] = useState<{ id: string; comments: boolean; seed?: FeedReview } | null>(null);
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -143,6 +145,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [following, me, requireAuth, toast],
   );
 
+  /** Opens the review; where the browser can, the tapped picture morphs into the dialog's picture. */
+  const openWithMorph = useCallback((next: { id: string; comments: boolean; seed?: FeedReview }, el: Element | null) => {
+    const src = el as HTMLElement | null;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!src || !next.seed || !document.startViewTransition || reduce) return setDetail(next);
+    const html = document.documentElement;
+    src.style.viewTransitionName = 'hero';
+    html.dataset.morph = '';
+    const vt = document.startViewTransition(() => {
+      src.style.viewTransitionName = '';
+      flushSync(() => setDetail(next));
+    });
+    vt.finished.finally(() => delete html.dataset.morph);
+  }, []);
+
   const value = useMemo<App>(
     () => ({
       ready,
@@ -158,11 +175,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       compose: () => {
         if (requireAuth()) setComposing(true);
       },
-      openReview: (id, comments = false) => setDetail({ id, comments }),
+      openReview: (id, comments = false, from) => openWithMorph({ id, comments, seed: from?.review }, from?.el ?? null),
       share: (t) => setShareTarget(t),
       reloadMe,
     }),
-    [ready, me, likes, following, version, toast, requireAuth, toggleLike, toggleFollow, reloadMe],
+    [ready, me, likes, following, version, toast, requireAuth, toggleLike, toggleFollow, reloadMe, openWithMorph],
   );
 
   return (
