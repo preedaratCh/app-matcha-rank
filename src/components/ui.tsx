@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { ViewTransition, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DRINK_BG, type Drink } from '@/lib/constants';
 import { cupSvg } from '@/lib/cup';
 import { greenFor, photoUrl } from '@/lib/format';
@@ -21,9 +21,16 @@ export function Visual({ r, cupClass }: { r: Pick<Review, 'drink' | 'color' | 'p
 
 export const bgOf = (drink: Drink) => DRINK_BG[drink] ?? '#e3ead0';
 
+/** Two colours from a person's hue, for avatars and profile covers. */
+export const hueVars = (hue: number) =>
+  ({ '--h1': `hsl(${hue} 55% 62%)`, '--h2': `hsl(${(hue + 40) % 360} 60% 72%)`, '--h3': `hsl(${(hue + 340) % 360} 45% 42%)` }) as CSSProperties;
+
 export function Avatar({ name, hue, size = 36 }: { name: string; hue: number; size?: number }) {
   return (
-    <span className="av" style={{ background: `hsl(${hue} 45% 52%)`, width: size, height: size, fontSize: Math.round(size * 0.42) }}>
+    <span
+      className="av"
+      style={{ background: `linear-gradient(145deg, hsl(${hue} 55% 60%), hsl(${(hue + 25) % 360} 50% 44%))`, width: size, height: size, fontSize: Math.round(size * 0.42) }}
+    >
       {Array.from(name)[0] ?? '?'}
     </span>
   );
@@ -31,21 +38,50 @@ export function Avatar({ name, hue, size = 36 }: { name: string; hue: number; si
 
 const paths = {
   heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
-  comment: <path d="M4 5h16v11H9l-5 4z" />,
+  comment: <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z" />,
   share: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6" />,
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   plus: <path d="M12 5v14M5 12h14" />,
-  home: <path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />,
+  home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />,
   trophy: <path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8" />,
-  list: <path d="M4 6h16M4 12h16M4 18h10" />,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5" />,
+  flame: <path d="M12 21c-3.9 0-7-2.8-7-6.6 0-3.2 2.2-5.3 3.5-7.4.4 1.6 1.4 2.8 2.5 3.2C11 7 12.5 4.5 14.5 3c.3 3 3 5 4 7.5.4 1 .5 2 .5 3.9 0 3.8-3.1 6.6-7 6.6z" />,
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  medal: (
+    <>
+      <circle cx="12" cy="15" r="5" />
+      <path d="M8.5 11 6 3h4l2 5M15.5 11 18 3h-4l-2 5" />
+    </>
+  ),
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  logout: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  hand: <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-6.5V4.5a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3.2 15a1.5 1.5 0 0 1 2.4-1.8L8 15" />,
+  leaf: <path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15zM5 19l7-7" />,
 };
-export function Icon({ name }: { name: keyof typeof paths }) {
+export type IconName = keyof typeof paths;
+export function Icon({ name }: { name: IconName }) {
   return (
     <svg className="i" viewBox="0 0 24 24" aria-hidden>
       {paths[name]}
@@ -53,11 +89,17 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
+export const Star = () => (
+  <svg viewBox="0 0 24 24" aria-hidden>
+    <path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.8 9.5l6.4-.9z" />
+  </svg>
+);
+
 export function Leaf() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="11" fill="#c5d59c" />
-      <path d="M12 5Q18 11 12 19Q6 11 12 5Z" fill="#5d7b2f" />
+      <path d="M12 4Q19 11 12 20Q5 11 12 4Z" fill="#3f5f22" />
+      <path d="M12 7v11" stroke="#dbe8bd" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
@@ -72,15 +114,122 @@ export function Logo() {
   );
 }
 
+/** Page content cross-fades in when navigating between pages. */
+export function Page({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <ViewTransition enter="page" exit="page" default="none">
+      <div className={className}>{children}</div>
+    </ViewTransition>
+  );
+}
+
+/** Page title with a small label above and an optional line below. */
+export function PageHead({ eyebrow, icon, title, sub, children }: { eyebrow?: string; icon?: IconName; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="pagehead">
+      <div>
+        {eyebrow && (
+          <span className="eyebrow">
+            {icon && <Icon name={icon} />}
+            {eyebrow}
+          </span>
+        )}
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Style for a staggered entrance: the n-th item starts a little later. */
+export const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
+
+/** Placeholders shaped like the content that is loading. */
+export function SkPosts({ n = 2 }: { n?: number }) {
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="skpost" aria-hidden>
+          <div className="h">
+            <span className="sk" style={{ width: 36, height: 36, borderRadius: '50%' }} />
+            <span style={{ display: 'grid', gap: 6, flex: 1 }}>
+              <span className="sk" style={{ width: '40%', height: 12 }} />
+              <span className="sk" style={{ width: '25%', height: 10 }} />
+            </span>
+          </div>
+          <div className="sk" style={{ aspectRatio: '5 / 4', borderRadius: 0 }} />
+          <div className="b">
+            <span className="sk" style={{ width: '55%', height: 18 }} />
+            <span className="sk" style={{ width: '80%', height: 12 }} />
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+export function SkRows({ n = 5, h = 84 }: { n?: number; h?: number }) {
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="sk" style={{ height: h, borderRadius: 20, opacity: 1 - i * 0.12 }} aria-hidden />
+      ))}
+    </>
+  );
+}
+
+/** A pill that slides under the active button of a segmented control or nav. */
+export function useSlidingPill<T extends HTMLElement>(active: unknown) {
+  // A callback ref, so the pill is placed even when the box mounts after the first render.
+  const [el, box] = useState<T | null>(null);
+  const [style, setStyle] = useState<CSSProperties>({ opacity: 0 });
+  useLayoutEffect(() => {
+    if (!el) return;
+    const place = () => {
+      const on = el.querySelector<HTMLElement>('.on');
+      if (!on) return setStyle({ opacity: 0, width: 0 });
+      setStyle({ width: on.offsetWidth, transform: `translateX(${on.offsetLeft}px)`, opacity: 1 });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [active, el]);
+  return [box, style] as const;
+}
+
+/** Buttons where one is picked, with a sliding highlight. */
+export function Seg<K extends string | number>({ value, options, onChange, className = '' }: { value: K; options: [K, ReactNode][]; onChange: (k: K) => void; className?: string }) {
+  const [box, pill] = useSlidingPill<HTMLDivElement>(value);
+  return (
+    <div className={`seg ${className}`} ref={box} role="tablist">
+      <span className="pill" style={pill} aria-hidden />
+      {options.map(([k, label]) => (
+        <button key={String(k)} type="button" role="tab" aria-selected={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A native modal <dialog> driven by the `open` prop; a bottom sheet on phones (see CSS). */
 export function Dialog({ open, onClose, header, children, keepOpen = false }: { open: boolean; onClose: () => void; header: ReactNode; children: ReactNode; /** Ignore taps outside, so a half-filled form is not lost. */ keepOpen?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Keep showing the last content while the dialog animates closed.
+  const [shown, setShown] = useState<{ header: ReactNode; children: ReactNode } | null>(null);
+  if (open && (shown?.children !== children || shown?.header !== header)) setShown({ header, children });
+
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
+    if (open) return;
+    const t = setTimeout(() => setShown(null), 450);
+    return () => clearTimeout(t);
   }, [open]);
+
   return (
     <dialog
       ref={ref}
@@ -90,12 +239,12 @@ export function Dialog({ open, onClose, header, children, keepOpen = false }: { 
       }}
     >
       <div className="dh">
-        {header}
+        {shown?.header}
         <button className="x" type="button" onClick={onClose} aria-label="ปิด">
-          ×
+          <Icon name="x" />
         </button>
       </div>
-      {open && children}
+      {shown?.children}
     </dialog>
   );
 }
