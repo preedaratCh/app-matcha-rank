@@ -72,7 +72,7 @@ export const reviews = mysqlTable(
     kind: mysqlEnum('kind', ['cafe', 'powder']).notNull(),
     name: varchar('name', { length: 80 }).notNull(),
     menu: varchar('menu', { length: 80 }).notNull().default(''),
-    drink: mysqlEnum('drink', Object.keys(DRINKS) as [Drink, ...Drink[]]).notNull(),
+    drink: mysqlEnum('drink', [...DRINKS] as [Drink, ...Drink[]]).notNull(),
     price: int('price'),
     link: varchar('link', { length: 1000 }),
     umami: score('umami').notNull(),

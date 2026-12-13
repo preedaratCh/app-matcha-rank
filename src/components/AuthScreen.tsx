@@ -7,6 +7,7 @@ import { inLine } from '@/lib/browser';
 import { fetchProviders, signInDemo } from '@/lib/data';
 import { signInWithLiff } from '@/lib/liff';
 import { useApp } from './app';
+import { LangSwitch, useT } from './i18n';
 import Link from 'next/link';
 import { Cup, Icon, bgOf, tintOf } from './ui';
 
@@ -16,7 +17,6 @@ const CARDS: [Drink, Tier][] = [
   ['yuzu', 'B'],
 ];
 
-const LABEL: Record<Provider, string> = { line: 'LINE', google: 'Google', facebook: 'Facebook' };
 const LOGO: Record<Provider, React.ReactNode> = {
   line: (
     <svg viewBox="0 0 24 24" aria-hidden>
@@ -39,13 +39,6 @@ const LOGO: Record<Provider, React.ReactNode> = {
   ),
 };
 
-const ERRORS: Record<string, string> = {
-  cancelled: 'ไว้พร้อมเมื่อไหร่ กดเข้ามาได้เลย',
-  setup: 'ช่องทางนี้ยังใช้ไม่ได้ตอนนี้ ไว้กลับมาลองใหม่นะ',
-  lost: 'อีกนิดเดียว กดเข้าสู่ระบบอีกครั้งนะ\nถ้าใช้โหมดส่วนตัวอยู่ เปิดแท็บปกติจะง่ายกว่า',
-  failed: 'ยังเข้าไม่ได้ ลองกดอีกครั้งนะ',
-};
-
 /** The wordmark for the green panel, which is dark in both colour schemes. */
 const Mark = () => (
   // eslint-disable-next-line @next/next/no-img-element
@@ -64,6 +57,7 @@ export function Splash() {
 /** Full-screen sign-in: the home page for anyone who is signed out, and /login. Needs a Suspense boundary. */
 export function AuthScreen() {
   const { reloadMe, toast } = useApp();
+  const { t } = useT();
   const problem = useSearchParams().get('error');
   const [options, setOptions] = useState<{ providers: Provider[]; demo: boolean; noGoogle: boolean } | null>(null);
   const [offline, setOffline] = useState(false);
@@ -108,10 +102,10 @@ export function AuthScreen() {
   }
 
   const message = offline
-    ? 'เน็ตอาจหลุดอยู่ เช็กแล้วโหลดหน้านี้ใหม่นะ'
+    ? t.auth.offline
     : options?.providers.length === 0 && !options.noGoogle
-      ? 'ยังไม่เปิดให้เข้าสู่ระบบ กลับมาใหม่เร็วๆ นี้'
-      : problem && (ERRORS[problem] ?? ERRORS.failed);
+      ? t.auth.closed
+      : problem && (t.auth.errors[problem as keyof typeof t.auth.errors] ?? t.auth.errors.failed);
 
   return (
     <div className="ascreen">
@@ -128,23 +122,24 @@ export function AuthScreen() {
         <div className="afeat" aria-hidden>
           <span>
             <Icon name="sparkle" />
-            ให้คะแนน 6 ด้าน
+            {t.auth.feat1}
           </span>
           <span>
             <Icon name="list" />
-            จัด Tier list
+            {t.auth.feat2}
           </span>
           <span>
             <Icon name="share" />
-            แชร์การ์ดลง IG
+            {t.auth.feat3}
           </span>
         </div>
       </div>
       <div className="asheet">
+        <LangSwitch className="alang" />
         <div>
           <span className="eyebrow">Matcha Rank</span>
-          <h1>แก้วไหนคือที่สุดของคุณ</h1>
-          <p className="asub">รีวิวมัทฉะทุกแก้วที่ได้ลอง จัดอันดับ แล้วแชร์ไปอวดเพื่อน</p>
+          <h1>{t.auth.title}</h1>
+          <p className="asub">{t.auth.sub}</p>
           {message && (
             <p className="err" role="alert">
               {message}
@@ -155,18 +150,18 @@ export function AuthScreen() {
               // A full page load, not a <Link>: the address redirects to the provider.
               <a key={p} className={`soc-${p}`} href={`/api/oauth/${p}${p === 'line' && problem === 'lost' ? '?stay=1' : ''}`} aria-disabled={going !== null} onClick={(e) => go(e, p)}>
                 {LOGO[p]}
-                {going === p ? 'กำลังเปิด…' : `เข้าสู่ระบบด้วย ${LABEL[p]}`}
+                {going === p ? t.auth.opening : t.auth.with(t.providers[p])}
               </a>
             ))}
           </div>
-          {options?.noGoogle && <p className="note">เคยเข้าด้วย Google ใช่ไหม เปิดเว็บนี้ใน Safari หรือ Chrome ได้เลย</p>}
+          {options?.noGoogle && <p className="note">{t.auth.noGoogle}</p>}
           <Link className="peek" href="/ranking">
-            ดูอันดับมัทฉะยอดนิยมก่อน
+            {t.auth.peek}
             <Icon name="arrow" />
           </Link>
           {options?.demo && (
             <button className="ademo" type="button" onClick={demo}>
-              ใช้บัญชีทดลอง (เห็นเฉพาะตอนพัฒนา)
+              {t.auth.demo}
             </button>
           )}
         </div>

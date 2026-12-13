@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/components/app';
+import { useT } from '@/components/i18n';
 import { Icon, Page, PageHead, Seg, SkRows, Visual, bgOf } from '@/components/ui';
-import { DRINKS, MEDAL, TIERS, TIER_COLOR, type Tier } from '@/lib/constants';
+import { MEDAL, TIERS, TIER_COLOR, type Tier } from '@/lib/constants';
 import { fetchTopList, fetchUserReviews, saveTopList, setTier } from '@/lib/data';
 import { f1 } from '@/lib/format';
 import type { FeedReview } from '@/lib/types';
@@ -13,6 +14,7 @@ type Mode = 'tier' | 3 | 5;
 
 export default function ListsPage() {
   const { me, ready, version, toast, share, refresh } = useApp();
+  const { t } = useT();
   const [mode, setMode] = useState<Mode>('tier');
   const [mine, setMine] = useState<FeedReview[] | null>(null);
   const [tops, setTops] = useState<Record<3 | 5, (string | null)[]>>({ 3: [], 5: [] });
@@ -60,20 +62,20 @@ export default function ListsPage() {
         setMine(rs);
         setTops({ 3: t3, 5: t5 });
       })
-      .catch(() => toast('โหลดลิสต์ไม่สำเร็จ'));
+      .catch(() => toast(t.lists.loadFailed));
     return () => {
       live = false;
     };
-  }, [me, version, toast]);
+  }, [me, version, toast, t]);
 
   if (ready && !me)
     return (
       <Page>
         <div className="empty rise">
-          <b>จัด Tier list และ Top 3 ของคุณ</b>
-          <span>เข้าสู่ระบบเพื่อเริ่มจัดอันดับแก้วที่คุณรีวิวไว้</span>
+          <b>{t.lists.signedOut}</b>
+          <span>{t.lists.signedOutHint}</span>
           <Link className="btn pri" href="/login">
-            เข้าสู่ระบบ
+            {t.common.signIn}
           </Link>
         </div>
       </Page>
@@ -97,11 +99,11 @@ export default function ListsPage() {
       setMine(prev.map((r) => (r.id === id ? { ...r, tier } : r)));
       try {
         await setTier(id, tier);
-        if (tier) toast(`ย้ายไป tier ${tier} แล้ว`);
+        if (tier) toast(t.lists.movedTier(tier));
         refresh();
       } catch {
         setMine(prev);
-        toast('บันทึกไม่สำเร็จ');
+        toast(t.lists.saveFailed);
       }
       return;
     }
@@ -118,10 +120,10 @@ export default function ListsPage() {
     setTops({ ...tops, [n]: L });
     try {
       await saveTopList(n as 3 | 5, L);
-      toast(target === '' ? 'เอาออกจากลิสต์แล้ว' : `วางไว้อันดับ ${Number(target) + 1} แล้ว`);
+      toast(target === '' ? t.lists.removed : t.lists.placed(Number(target) + 1));
     } catch {
       setTops(prev);
-      toast('บันทึกไม่สำเร็จ');
+      toast(t.lists.saveFailed);
     }
   }
 
@@ -203,7 +205,7 @@ export default function ListsPage() {
     const to = rowKey(d.el)?.dataset.row;
     if (sel && sel !== d.id && to !== undefined && to !== rowOf(sel)) return void place(sel, to);
     setSel(sel === d.id ? null : d.id);
-    if (sel !== d.id) toast('แตะแถวที่จะย้ายไป');
+    if (sel !== d.id) toast(t.lists.pickRow);
   }
   function rowOf(id: string) {
     if (mode === 'tier') return mine!.find((r) => r.id === id)?.tier ?? '';
@@ -232,46 +234,44 @@ export default function ListsPage() {
   );
 
   const byId = new Map(mine.map((r) => [r.id, r]));
-  const title = mode === 'tier' ? 'Tier list ของฉัน' : `Top ${mode} ของฉัน`;
+  const title = mode === 'tier' ? t.lists.tierTitle : t.lists.topTitle(mode);
 
   function shareList() {
     if (!me) return;
-    if (mode === 'tier') share({ type: 'tier', handle: me.handle, items: mine!, title: 'แชร์ Tier list ของฉัน' });
-    else share({ type: 'top', handle: me.handle, n: mode, items: slots.map((id) => (id ? byId.get(id) ?? null : null)), title: `แชร์ Top ${mode} ของฉัน` });
+    if (mode === 'tier') share({ type: 'tier', handle: me.handle, items: mine!, title: t.lists.shareTier });
+    else share({ type: 'top', handle: me.handle, n: mode, items: slots.map((id) => (id ? byId.get(id) ?? null : null)), title: t.lists.shareTop(mode) });
   }
 
   return (
     <Page>
-      <PageHead eyebrow="My lists" icon="list" title={title} sub="จัดแก้วที่คุณรีวิวไว้ แล้วแชร์เป็นการ์ดสวยๆ ไปอวดเพื่อน">
+      <PageHead eyebrow={t.lists.eyebrow} icon="list" title={title} sub={t.lists.sub}>
         <button className="btn pri" type="button" onClick={shareList} disabled={mine.length === 0}>
           <Icon name="share" />
-          แชร์เป็นรูป
+          {t.lists.shareImage}
         </button>
       </PageHead>
       <Seg
         className="modes"
         value={mode}
-        options={(['tier', 3, 5] as Mode[]).map((m) => [m, m === 'tier' ? 'Tier S–D' : `Top ${m}`])}
+        options={(['tier', 3, 5] as Mode[]).map((m) => [m, m === 'tier' ? t.lists.tierMode : t.lists.topMode(m)])}
         onChange={(m) => (setMode(m), setSel(null))}
       />
       {mine.length === 0 ? (
         <div className="empty rise">
-          <b>ยังไม่มีแก้วให้จัด</b>
-          <span>รีวิวแก้วแรกก่อน แล้วค่อยมาจัดอันดับกัน</span>
+          <b>{t.lists.empty}</b>
+          <span>{t.lists.emptyHint}</span>
         </div>
       ) : (
         <>
           <p className="tip">
             <Icon name="hand" />
-            {mode === 'tier'
-              ? 'แตะแก้วแล้วแตะแถวที่จะวาง หรือกดค้างแล้วลาก'
-              : 'แตะแก้วแล้วแตะอันดับที่จะวาง หรือกดค้างแล้วลาก วางทับแก้วเดิมจะสลับที่กัน'}
+            {mode === 'tier' ? t.lists.tipTier : t.lists.tipTop}
           </p>
           <div className={`tier ${sel ? 'picking' : ''}`}>
             {mode === 'tier'
               ? [
-                  ...TIERS.map((t) => row(t, t, TIER_COLOR[t], mine.filter((r) => r.tier === t).map(item))),
-                  row('', 'ยังไม่จัด', null, mine.filter((r) => !r.tier).map(item), true),
+                  ...TIERS.map((tr) => row(tr, tr, TIER_COLOR[tr], mine.filter((r) => r.tier === tr).map(item))),
+                  row('', t.lists.unranked, null, mine.filter((r) => !r.tier).map(item), true),
                 ]
               : [
                   ...slots.map((id, i) => {
@@ -286,16 +286,16 @@ export default function ListsPage() {
                           <div className="sv">
                             <b>{r.name}</b>
                             <span>
-                              {r.menu || DRINKS[r.drink]} · {f1(r.score)}/5
+                              {r.menu || t.drinks[r.drink]} · {f1(r.score)}/5
                             </span>
                           </div>
                         </>
                       ) : (
-                        <span className="slot">วางแก้วอันดับ {i + 1} ตรงนี้</span>
+                        <span className="slot">{t.lists.slot(i + 1)}</span>
                       ),
                     );
                   }),
-                  row('', 'ตัวเลือก', null, mine.filter((r) => !slots.includes(r.id)).map(item), true),
+                  row('', t.lists.pool, null, mine.filter((r) => !slots.includes(r.id)).map(item), true),
                 ]}
           </div>
         </>

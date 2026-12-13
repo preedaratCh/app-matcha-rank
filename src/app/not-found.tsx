@@ -1,14 +1,16 @@
 import Link from 'next/link';
 import { Icon } from '@/components/ui';
+import { serverLang } from '@/lib/lang.server';
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await serverLang();
   return (
     <div className="empty rise">
-      <b>ไม่พบหน้านี้</b>
-      <span>หน้านี้อาจถูกลบหรือย้ายไปแล้ว</span>
+      <b>{t.notFound.title}</b>
+      <span>{t.notFound.sub}</span>
       <Link className="btn pri" href="/">
         <Icon name="home" />
-        กลับไปที่ฟีด
+        {t.notFound.back}
       </Link>
     </div>
   );

@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { DRINKS, GRADES, MILKS, SCORE_KEYS, SCORE_LABEL, SWEETS, TIERS, TIER_COLOR, type Drink, type ScoreKey, type Tier } from '@/lib/constants';
+import { DRINKS, GRADES, MILKS, SCORE_KEYS, SWEETS, TIERS, TIER_COLOR, type Drink, type ScoreKey, type Tier } from '@/lib/constants';
 import { createReview, fetchReview, shrinkPhoto } from '@/lib/data';
 import { celebrate } from '@/lib/celebrate';
 import { f1, scoreOf } from '@/lib/format';
+import { milkLabel } from '@/lib/i18n';
 import { useApp } from './app';
+import { useT } from './i18n';
 import { TagInput, withTag } from './TagInput';
 import { Dialog, Icon, Seg } from './ui';
 
@@ -13,8 +15,9 @@ type Kind = 'cafe' | 'powder';
 const initialScores = (): Record<ScoreKey | 'vibe', number> => ({ umami: 4, strong: 4, aroma: 4, color: 4, value: 4, vibe: 4 });
 
 export function ReviewForm({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useT();
   return (
-    <Dialog open={open} onClose={onClose} header={<h2>เขียนรีวิวมัทฉะ</h2>} keepOpen>
+    <Dialog open={open} onClose={onClose} header={<h2>{t.form.title}</h2>} keepOpen>
       <Form onDone={onClose} />
     </Dialog>
   );
@@ -22,6 +25,7 @@ export function ReviewForm({ open, onClose }: { open: boolean; onClose: () => vo
 
 function Form({ onDone }: { onDone: () => void }) {
   const { me, toast, refresh, share } = useApp();
+  const { t } = useT();
   const [kind, setKind] = useState<Kind>('cafe');
   const [name, setName] = useState('');
   const [menu, setMenu] = useState('');
@@ -54,7 +58,7 @@ function Form({ onDone }: { onDone: () => void }) {
       if (photo) URL.revokeObjectURL(photo.url);
       setPhoto({ blob, url: URL.createObjectURL(blob) });
     } catch {
-      toast('อ่านรูปนี้ไม่ได้');
+      toast(t.form.badPhoto);
     }
   }
 
@@ -94,9 +98,9 @@ function Form({ onDone }: { onDone: () => void }) {
       onDone();
       celebrate();
       const r = await fetchReview(id);
-      if (r) share({ type: 'review', review: r, title: 'โพสต์แล้ว แชร์ไปอวดเลย' });
+      if (r) share({ type: 'review', review: r, title: t.form.posted });
     } catch (x) {
-      setErr('บันทึกไม่สำเร็จ: ' + (x as Error).message);
+      setErr(t.form.failed((x as Error).message));
     } finally {
       setBusy(false);
     }
@@ -108,8 +112,8 @@ function Form({ onDone }: { onDone: () => void }) {
       <Seg
         value={kind}
         options={[
-          ['cafe', 'ร้าน / เมนู'],
-          ['powder', 'ผงมัทฉะ (ชงเอง)'],
+          ['cafe', t.form.kindCafe],
+          ['powder', t.form.kindPowder],
         ]}
         onChange={pickKind}
       />
@@ -117,47 +121,47 @@ function Form({ onDone }: { onDone: () => void }) {
         <div className="step">
           <h3>
             <i>1</i>
-            {powder ? 'ผงตัวไหน' : 'ร้านไหน เมนูอะไร'}
+            {powder ? t.form.step1Powder : t.form.step1Cafe}
           </h3>
           <label className="drop">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo.url} alt="รูปที่เลือก" />
+              <img src={photo.url} alt={t.form.chosenPhoto} />
             ) : (
               <span>
                 <span className="ic">
                   <Icon name="camera" />
                 </span>
-                <b>แตะเพื่อเพิ่มรูปแก้วของคุณ</b>
+                <b>{t.form.addPhoto}</b>
                 <br />
-                <small>ไม่มีรูปก็ได้ เราวาดแก้วให้</small>
+                <small>{t.form.noPhoto}</small>
               </span>
             )}
             <input type="file" accept="image/*" onChange={(e) => onPhoto(e.target.files?.[0])} />
           </label>
           <div className="g2">
             <label>
-              {powder ? 'ชื่อผง / แบรนด์' : 'ชื่อร้าน'}
-              <input className="in" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={powder ? 'เช่น Midori Ceremonial No.1' : 'เช่น Kumo Matcha Bar'} />
+              {powder ? t.form.powderName : t.form.cafeName}
+              <input className="in" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={powder ? t.form.powderNamePh : t.form.cafeNamePh} />
             </label>
             <label>
-              {powder ? 'ขนาด / ที่ซื้อ' : 'เมนูที่สั่ง'}
-              <input className="in" maxLength={80} value={menu} onChange={(e) => setMenu(e.target.value)} placeholder={powder ? 'เช่น 30 g' : 'เช่น Iced matcha latte'} />
+              {powder ? t.form.size : t.form.menu}
+              <input className="in" maxLength={80} value={menu} onChange={(e) => setMenu(e.target.value)} placeholder={powder ? t.form.sizePh : t.form.menuPh} />
             </label>
           </div>
           <div className="g2 pair">
             <label>
-              ประเภท
+              {t.form.drinkType}
               <select className="in" value={drink} onChange={(e) => setDrink(e.target.value as Drink)}>
-                {Object.entries(DRINKS).filter(([k]) => powder || k !== 'powder').map(([k, v]) => (
+                {DRINKS.filter((k) => powder || k !== 'powder').map((k) => (
                   <option key={k} value={k}>
-                    {v}
+                    {t.drinks[k]}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              ราคา (บาท)
+              {t.form.price}
               <input className="in" type="number" min={0} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="120" />
             </label>
           </div>
@@ -165,11 +169,11 @@ function Form({ onDone }: { onDone: () => void }) {
         <div className="step">
           <h3>
             <i>2</i>
-            รายละเอียด
+            {t.form.step2}
           </h3>
           {powder && (
             <div className="lb">
-              เกรดผง
+              {t.form.grade}
               <div className="pick">
                 {GRADES.map((g) => (
                   <button key={g} type="button" className={grade === g ? 'on' : ''} onClick={() => setGrade(g)}>
@@ -181,7 +185,7 @@ function Form({ onDone }: { onDone: () => void }) {
           )}
           <div className="g2">
             <div className="lb">
-              ความหวาน
+              {t.form.sweetness}
               <div className="pick">
                 {SWEETS.map((s) => (
                   <button key={s} type="button" className={sweet === s ? 'on' : ''} onClick={() => setSweet(s)}>
@@ -191,10 +195,12 @@ function Form({ onDone }: { onDone: () => void }) {
               </div>
             </div>
             <label>
-              นมที่ใช้
+              {t.form.milk}
               <select className="in" value={milk} onChange={(e) => setMilk(e.target.value)}>
                 {MILKS.map((m) => (
-                  <option key={m}>{m}</option>
+                  <option key={m} value={m}>
+                    {milkLabel(t, m)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -203,12 +209,12 @@ function Form({ onDone }: { onDone: () => void }) {
         <div className="step">
           <h3>
             <i>3</i>
-            ให้คะแนน
+            {t.form.step3}
           </h3>
           <div className="fs" style={{ margin: 0 }}>
             {keys.map((k) => (
               <div className="sl" key={k}>
-                <label htmlFor={`s-${k}`}>{SCORE_LABEL[k]}</label>
+                <label htmlFor={`s-${k}`}>{t.scores[k]}</label>
                 <input id={`s-${k}`} type="range" min={1} max={5} step={0.5} style={{ ['--v' as string]: `${(scores[k] - 1) * 25}%` }} value={scores[k]} onChange={(e) => setScores({ ...scores, [k]: Number(e.target.value) })} />
                 <output>{scores[k]}</output>
               </div>
@@ -218,29 +224,29 @@ function Form({ onDone }: { onDone: () => void }) {
         <div className="step">
           <h3>
             <i>4</i>
-            เล่าให้ฟังหน่อย
+            {t.form.step4}
           </h3>
           <TagInput tags={tags} onTags={setTags} draft={tagDraft} onDraft={setTagDraft} />
           <label>
-            ลิงก์ร้านหรือที่ซื้อ (Google Maps, IG, TikTok, Shopee…)
+            {t.form.link}
             <input className="in" inputMode="url" autoCapitalize="none" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" />
           </label>
           <label>
-            รีวิวสั้นๆ
-            <textarea className="in" maxLength={240} value={body} onChange={(e) => setBody(e.target.value)} placeholder="ฟองนุ่มไหม ขมแค่ไหน คุ้มหรือเปล่า" />
+            {t.form.body}
+            <textarea className="in" maxLength={240} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t.form.bodyPh} />
           </label>
           <div className="lb">
-            จัดเข้า tier ไหนของคุณ
+            {t.form.tier}
             <div className="pick tsel">
-              {[...TIERS, null].map((t) => (
+              {[...TIERS, null].map((tr) => (
                 <button
-                  key={t ?? 'none'}
+                  key={tr ?? 'none'}
                   type="button"
-                  className={`${tier === t ? 'on' : ''} ${t ? '' : 'none'}`}
-                  style={t ? { background: TIER_COLOR[t] } : undefined}
-                  onClick={() => setTier(t)}
+                  className={`${tier === tr ? 'on' : ''} ${tr ? '' : 'none'}`}
+                  style={tr ? { background: TIER_COLOR[tr] } : undefined}
+                  onClick={() => setTier(tr)}
                 >
-                  {t ?? 'ยังไม่จัด'}
+                  {tr ?? t.form.noTier}
                 </button>
               ))}
             </div>
@@ -250,11 +256,11 @@ function Form({ onDone }: { onDone: () => void }) {
       <div className="submit">
         {err && <p className="err">{err}</p>}
         <span className="avg">
-          <small>คะแนนรวม</small>
+          <small>{t.form.overall}</small>
           <b>{f1(scoreOf(scores))}</b>
         </span>
         <button className="btn pri lg" type="submit" disabled={busy}>
-          {busy ? 'กำลังโพสต์…' : 'โพสต์แล้วไปแชร์'}
+          {busy ? t.form.posting : t.form.post}
           {!busy && <Icon name="arrow" />}
         </button>
       </div>

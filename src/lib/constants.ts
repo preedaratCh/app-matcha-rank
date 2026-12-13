@@ -1,27 +1,9 @@
 export const SCORE_KEYS = ['umami', 'strong', 'aroma', 'color', 'value'] as const;
 export type ScoreKey = (typeof SCORE_KEYS)[number];
 
-export const SCORE_LABEL: Record<ScoreKey | 'vibe', string> = {
-  umami: 'อูมามิ',
-  strong: 'ความเข้ม',
-  aroma: 'กลิ่นหอม',
-  color: 'สีสวย',
-  value: 'ความคุ้ม',
-  vibe: 'บรรยากาศ/มุมถ่ายรูป',
-};
-
-export const DRINKS = {
-  latte: 'มัทฉะลาเต้',
-  usucha: 'อุสึฉะ (ตีฟอง)',
-  koicha: 'โคอิฉะ (เข้มข้น)',
-  strawberry: 'สตรอว์เบอร์รี่มัทฉะ',
-  dirty: 'เดอร์ตี้มัทฉะ',
-  coconut: 'มัทฉะมะพร้าว',
-  yuzu: 'มัทฉะยูสุ',
-  hojicha: 'โฮจิฉะลาเต้',
-  powder: 'ผงมัทฉะ',
-} as const;
-export type Drink = keyof typeof DRINKS;
+/** Drink kinds; their names are in the dictionaries (src/lib/i18n.ts). */
+export const DRINKS = ['latte', 'usucha', 'koicha', 'strawberry', 'dirty', 'coconut', 'yuzu', 'hojicha', 'powder'] as const;
+export type Drink = (typeof DRINKS)[number];
 
 /** Pastel backdrop behind each drawn cup, like a product-photo set. */
 export const DRINK_BG: Record<Drink, string> = {
@@ -36,7 +18,7 @@ export const DRINK_BG: Record<Drink, string> = {
   powder: '#e3ead0',
 };
 
-export const TAGS = ['ครีมมี่', 'อูมามิ', 'นัตตี้', 'หอมหญ้า', 'ขมปลาย', 'ฟองนุ่ม', 'เข้มข้น', 'สดชื่น', 'หวานกำลังดี', 'หวานไป', 'ถ่ายรูปสวย', 'นั่งทำงานได้', 'คุ้มราคา'];
+/** Saved with the review as written here; shown through `milkLabel`. */
 export const MILKS = ['นมวัว', 'นมโอ๊ต', 'นมอัลมอนด์', 'นมถั่วเหลือง', 'นมมะพร้าว', 'ไม่ใส่นม'];
 export const SWEETS = [0, 25, 50, 75, 100];
 export const GRADES = ['Ceremonial', 'Premium', 'Culinary'];

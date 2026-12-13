@@ -2,21 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/app';
+import { useT } from '@/components/i18n';
 import { CountUp, Cup, Page, PageHead, Seg, SkRows, bgOf, stagger, tintOf } from '@/components/ui';
 import { MEDAL } from '@/lib/constants';
 import { fetchRankings } from '@/lib/data';
 import { f1, hostOf, safeLink } from '@/lib/format';
 import type { PlaceRanking } from '@/lib/types';
 
-const KINDS = [
-  ['all', 'ทั้งหมด'],
-  ['cafe', 'ร้าน'],
-  ['powder', 'ผงชงเอง'],
-] as const;
+const KINDS = ['all', 'cafe', 'powder'] as const;
 
 export default function RankingPage() {
   const { version } = useApp();
-  const [kind, setKind] = useState<(typeof KINDS)[number][0]>('all');
+  const { t } = useT();
+  const [kind, setKind] = useState<(typeof KINDS)[number]>('all');
   const [rows, setRows] = useState<PlaceRanking[] | null>(null);
   const [top, setTop] = useState<PlaceRanking[]>([]);
 
@@ -35,10 +33,10 @@ export default function RankingPage() {
 
   return (
     <Page>
-      <PageHead eyebrow="Leaderboard" icon="trophy" title="อันดับมัทฉะจากทุกคน" sub="คะแนนเฉลี่ยจากรีวิวจริงของคอมมูนิตี้ อัปเดตทุกครั้งที่มีรีวิวใหม่" />
+      <PageHead eyebrow={t.ranking.eyebrow} icon="trophy" title={t.ranking.title} sub={t.ranking.sub} />
       {podium.length > 0 && (
         <div className="pod">
-          <span className="podtitle">Top 3 ตอนนี้</span>
+          <span className="podtitle">{t.ranking.top3}</span>
           {podium.map(([g, p]) => (
             <div key={g.name + g.kind} className="live" style={tintOf(g.drink)}>
               <Cup className="c" drink={g.drink} color={g.color} />
@@ -50,19 +48,19 @@ export default function RankingPage() {
                   <CountUp value={g.score} decimals={1} />
                 </b>
                 <span>{g.name}</span>
-                <small>{g.review_count} รีวิว</small>
+                <small>{t.common.nReviews(g.review_count)}</small>
               </div>
             </div>
           ))}
         </div>
       )}
-      <Seg className="inline" value={kind} options={KINDS.map(([k, label]) => [k, label])} onChange={setKind} />
+      <Seg className="inline" value={kind} options={KINDS.map((k) => [k, t.ranking.kinds[k]])} onChange={setKind} />
       <div className="rows" style={{ marginTop: 16 }}>
         {rows === null && <SkRows />}
         {rows?.length === 0 && (
           <div className="empty rise">
-            <b>ยังไม่มีรีวิวในหมวดนี้</b>
-            <span>รีวิวแรกของคุณจะขึ้นอันดับที่นี่</span>
+            <b>{t.ranking.empty}</b>
+            <span>{t.ranking.emptyHint}</span>
           </div>
         )}
         {rows?.map((g, i) => {
@@ -84,9 +82,9 @@ export default function RankingPage() {
               <div>
                 <h3>{g.name}</h3>
                 <p>
-                  <span>{g.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
+                  <span>{g.kind === 'powder' ? t.common.homeBrew : t.common.cafe}</span>
                   <span>·</span>
-                  <span>{g.review_count} รีวิว</span>
+                  <span>{t.common.nReviews(g.review_count)}</span>
                   {lk && (
                     <>
                       <span className="dotsep">·</span>
@@ -102,7 +100,7 @@ export default function RankingPage() {
               </div>
               <span className="v">
                 <CountUp value={g.score} decimals={1} ms={900} />
-                {g.vibe != null && <small>บรรยากาศ {f1(g.vibe)}</small>}
+                {g.vibe != null && <small>{t.ranking.vibe(f1(g.vibe))}</small>}
               </span>
             </div>
           );

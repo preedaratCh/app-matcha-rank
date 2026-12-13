@@ -1,4 +1,5 @@
 import { GREENS, SCORE_KEYS } from './constants';
+import { milkLabel, type Dict } from './i18n';
 import type { Review } from './types';
 
 export const f1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
@@ -8,13 +9,6 @@ export const scoreOf = (r: Pick<Review, 'umami' | 'strong' | 'aroma' | 'color' |
 
 export const greenFor = (colorScore: number) =>
   GREENS[Math.max(0, Math.min(4, Math.round(Number(colorScore)) - 1))];
-
-export function ago(iso: string) {
-  const h = (Date.now() - new Date(iso).getTime()) / 3600e3;
-  if (h < 1) return 'เมื่อกี้';
-  if (h < 24) return `${Math.floor(h)} ชม.`;
-  return `${Math.floor(h / 24)} วัน`;
-}
 
 export function hostOf(url: string) {
   try {
@@ -34,7 +28,8 @@ export const photoUrl = (id: string | null | undefined) => (id ? `/api/photos/${
 export const siteUrl = () =>
   process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
 
-export const metaLine = (r: Pick<Review, 'menu' | 'price' | 'sweet' | 'milk' | 'grade'> & { drinkLabel: string }) =>
-  [r.menu || r.drinkLabel, r.price ? `${r.price} บาท` : '', r.sweet != null ? `หวาน ${r.sweet}%` : '', r.milk, r.grade]
+/** "Iced oat latte · ฿120 · 25% sweet · Oat milk" in the reader's language. */
+export const metaLine = (t: Dict, r: Pick<Review, 'menu' | 'drink' | 'price' | 'sweet' | 'milk' | 'grade'>) =>
+  [r.menu || t.drinks[r.drink], r.price ? t.detail.baht(r.price) : '', r.sweet != null ? t.sweet(r.sweet) : '', r.milk ? milkLabel(t, r.milk) : '', r.grade]
     .filter(Boolean)
     .join(' · ');

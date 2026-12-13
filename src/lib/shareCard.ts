@@ -1,8 +1,9 @@
 'use client';
 
-import { DRINKS, DRINK_BG, MEDAL, SCORE_KEYS, TIERS, TIER_COLOR, type Tier } from './constants';
+import { DRINK_BG, MEDAL, SCORE_KEYS, TIERS, TIER_COLOR, type Tier } from './constants';
 import { cupDataUrl } from './cup';
 import { f1, greenFor, photoUrl } from './format';
+import { milkLabel, type Dict } from './i18n';
 import type { FeedReview } from './types';
 
 export type CardFormat = 'story' | 'lemon8' | 'post';
@@ -20,7 +21,6 @@ const THEMES = {
   matcha: { bg: '#6a8a3e', bg2: '#506d2b', ink: '#fffdf5', sub: '#e3ecc9', row: 'rgba(255,253,245,.12)', bar: 'rgba(255,253,245,.22)', fill: '#f5e3a3', chip: 'rgba(255,253,245,.18)', chipInk: '#fffdf5', pill: '#f5e3a3', pillInk: '#2e2a20', score: '#f5e3a3' },
   berry: { bg: '#f9dbe2', bg2: '#f4c3cf', ink: '#3a2328', sub: '#7d5660', row: 'rgba(255,255,255,.5)', bar: 'rgba(58,35,40,.12)', fill: '#7f9b45', chip: 'rgba(255,255,255,.6)', chipInk: '#3a2328', pill: '#3a2328', pillInk: '#fff', score: '#5d7b2f' },
 };
-const LABEL = { umami: 'อูมามิ', strong: 'ความเข้ม', aroma: 'กลิ่นหอม', color: 'สีสวย', value: 'ความคุ้ม', vibe: 'บรรยากาศ' } as const;
 const HF = 'Mali, sans-serif';
 const BF = '"IBM Plex Sans Thai", sans-serif';
 
@@ -79,7 +79,8 @@ function drawVisual(c: CanvasRenderingContext2D, im: HTMLImageElement, r: Item, 
 let fontsReady: Promise<unknown> | null = null;
 
 /** Draws a 1080-wide share card for Stories, Lemon8 or a feed post and returns it as a PNG blob. */
-export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardTheme): Promise<Blob> {
+/** `L` is the dictionary of the language the card is written in. */
+export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardTheme, L: Dict): Promise<Blob> {
   fontsReady ??= Promise.all(['700 60px Mali', '400 40px "IBM Plex Sans Thai"', '500 40px "IBM Plex Sans Thai"'].map((f) => document.fonts.load(f, 'ก').catch(() => null)));
   await fontsReady;
   const T = THEMES[theme];
@@ -152,7 +153,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
     c.fillText(f1(r.score), 0, 16);
     c.font = `400 24px ${BF}`;
     c.fillStyle = '#756d5c';
-    c.fillText('จาก 5', 0, 54);
+    c.fillText(L.card.outOf5, 0, 54);
     c.restore();
     c.textAlign = 'left';
 
@@ -160,7 +161,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
     c.fillStyle = T.ink;
     c.font = `700 ${story ? 68 : 58}px ${HF}`;
     y = wrap(c, r.name, 80, y, 690, story ? 78 : 66, 2);
-    const info = [r.menu || DRINKS[r.drink], r.price ? `${r.price} บาท` : '', r.sweet != null ? `หวาน ${r.sweet}%` : '', r.milk].filter(Boolean).join(' · ');
+    const info = [r.menu || L.drinks[r.drink], r.price ? L.card.baht(r.price) : '', r.sweet != null ? L.sweet(r.sweet) : '', r.milk ? milkLabel(L, r.milk) : ''].filter(Boolean).join(' · ');
     c.fillStyle = T.sub;
     c.font = `400 ${story ? 34 : 30}px ${BF}`;
     y = wrap(c, info, 80, y - (story ? 16 : 14), 920, 44, 1) + (story ? 24 : 10);
@@ -178,7 +179,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
         const v = Number(k === 'vibe' ? r.vibe : r[k]);
         c.fillStyle = T.ink;
         c.font = `400 ${story ? 30 : 26}px ${BF}`;
-        c.fillText(LABEL[k], x, yy);
+        c.fillText(L.scores[k], x, yy);
         const bx = x + (story ? 170 : 140);
         const bw = story ? 620 : 250;
         c.fillStyle = T.bar;
@@ -217,12 +218,12 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
         wrap(c, '“' + r.body + '”', 80, y, 920, lh, n);
       }
     }
-    pill(`รีวิวโดย @${r.handle}`);
+    pill(L.card.by(r.handle));
   } else if (input.type === 'top') {
     const { n, items } = input;
     c.fillStyle = T.ink;
     c.font = `700 ${story ? 84 : 68}px ${HF}`;
-    c.fillText(`Top ${n} มัทฉะของฉัน`, 80, story ? 280 : 240);
+    c.fillText(L.card.top(n), 80, story ? 280 : 240);
     const top = story ? 350 : 290;
     const gap = 16;
     const rh = (H - 180 - top - gap * (n - 1)) / n;
@@ -248,7 +249,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
       if (!r) {
         c.fillStyle = T.sub;
         c.font = `400 34px ${BF}`;
-        c.fillText('ยังว่าง', ix, yy + rh / 2 + 12);
+        c.fillText(L.card.empty, ix, yy + rh / 2 + 12);
         continue;
       }
       const sz = Math.min(rh - 36, n === 3 ? (story ? 290 : 220) : story ? 200 : 150);
@@ -261,16 +262,16 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
       const ty = wrap(c, r.name, tx, yy + rh / 2 - fs * 0.4, tw, fs * 1.1, 2);
       c.fillStyle = T.sub;
       c.font = `400 ${Math.round(fs * 0.6)}px ${BF}`;
-      wrap(c, r.menu || DRINKS[r.drink], tx, ty - fs * 0.35, tw, fs * 0.7, 1);
+      wrap(c, r.menu || L.drinks[r.drink], tx, ty - fs * 0.35, tw, fs * 0.7, 1);
       c.fillStyle = theme === 'matcha' ? '#f5e3a3' : '#5d7b2f';
       c.font = `700 ${Math.round(fs * 0.85)}px ${HF}`;
       c.fillText(f1(r.score) + '/5', tx, ty + fs * 0.6);
     }
-    pill('ของคุณล่ะ? มาจัดกันที่ Matcha Rank');
+    pill(L.card.yours);
   } else {
     c.fillStyle = T.ink;
     c.font = `700 ${story ? 78 : 64}px ${HF}`;
-    c.fillText('Tier list มัทฉะของฉัน', 80, story ? 270 : 236);
+    c.fillText(L.card.tier, 80, story ? 270 : 236);
     const top = story ? 340 : 290;
     const rh = (H - 180 - top) / 5 - 14;
     const imgs = new Map(await Promise.all(input.items.map(async (r) => [r.id, await visual(r)] as const)));
@@ -301,7 +302,7 @@ export async function makeCard(input: CardInput, fmt: CardFormat, theme: CardThe
       });
       c.textAlign = 'left';
     });
-    pill('จัดของคุณเองที่ Matcha Rank');
+    pill(L.card.makeYours);
   }
   return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('encode'))), 'image/png'));
 }

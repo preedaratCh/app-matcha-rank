@@ -1,7 +1,11 @@
 'use client';
 
 import type { Provider } from './constants';
+import { DICTS, LANG_COOKIE, asLang } from './i18n';
 import type { Comment, FeedReview, PlaceRanking, Profile, ProfileStats, Review } from './types';
+
+/** The language picked on this device, from the same cookie the server reads. */
+const pageLang = () => asLang(new RegExp(`(?:^|;\\s*)${LANG_COOKIE}=([^;]+)`).exec(document.cookie)?.[1]);
 
 async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData;
@@ -11,7 +15,7 @@ async function api<T = void>(method: string, path: string, body?: unknown): Prom
     body: form ? body : body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error ?? 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง');
+  if (!res.ok) throw new Error(data?.error ?? DICTS[pageLang()].common.offline);
   return data as T;
 }
 

@@ -5,6 +5,7 @@ import { DRINK_BG, type Drink } from '@/lib/constants';
 import { cupSvg } from '@/lib/cup';
 import { greenFor, photoUrl } from '@/lib/format';
 import type { Review } from '@/lib/types';
+import { useT } from './i18n';
 
 /** Wisps over hot bowls; only shown, and animated, inside a `.live` area (see CSS). */
 const STEAM = '<i class="steam"><b></b><b></b><b></b></i>';
@@ -261,6 +262,7 @@ export function Seg<K extends string | number>({ value, options, onChange, class
 
 /** A native modal <dialog> driven by the `open` prop; a bottom sheet on phones (see CSS). */
 export function Dialog({ open, onClose, header, children, keepOpen = false }: { open: boolean; onClose: () => void; header: ReactNode; children: ReactNode; /** Ignore taps outside, so a half-filled form is not lost. */ keepOpen?: boolean }) {
+  const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   // Keep showing the last content while the dialog animates closed.
   const [shown, setShown] = useState<{ header: ReactNode; children: ReactNode } | null>(null);
@@ -287,7 +289,7 @@ export function Dialog({ open, onClose, header, children, keepOpen = false }: { 
     >
       <div className="dh">
         {shown?.header}
-        <button className="x" type="button" onClick={onClose} aria-label="ปิด">
+        <button className="x" type="button" onClick={onClose} aria-label={t.common.close}>
           <Icon name="x" />
         </button>
       </div>

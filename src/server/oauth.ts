@@ -188,7 +188,7 @@ async function userFor(provider: Provider, who: Identity): Promise<string> {
     }
   }
 
-  const display_name = Array.from(who.name.trim()).slice(0, 40).join('') || 'คนรักมัทฉะ';
+  const display_name = Array.from(who.name.trim()).slice(0, 40).join('') || 'Matcha lover';
   const base = who.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 18) || 'matcha';
   for (let attempt = 0; ; attempt++) {
     const id = crypto.randomUUID();

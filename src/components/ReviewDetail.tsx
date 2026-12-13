@@ -2,16 +2,19 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { DRINKS, SCORE_KEYS, SCORE_LABEL } from '@/lib/constants';
+import { SCORE_KEYS } from '@/lib/constants';
 import { addComment, deleteComment, deleteReview, fetchComments, fetchReview } from '@/lib/data';
-import { ago, f1, hostOf, safeLink } from '@/lib/format';
+import { f1, hostOf, safeLink } from '@/lib/format';
+import { ago, milkLabel } from '@/lib/i18n';
 import type { Comment, FeedReview } from '@/lib/types';
 import { useApp } from './app';
+import { useT } from './i18n';
 import { Avatar, Dialog, Icon, SkRows, Star, Visual, bgOf, tintOf } from './ui';
 
 export function ReviewDialog({ target, onClose }: { target: { id: string; comments: boolean; seed?: FeedReview } | null; onClose: () => void }) {
+  const { t } = useT();
   return (
-    <Dialog open={!!target} onClose={onClose} header={<h2>รีวิว</h2>}>
+    <Dialog open={!!target} onClose={onClose} header={<h2>{t.detail.title}</h2>}>
       {target && <ReviewDetail id={target.id} focusComments={target.comments} seed={target.seed} onClose={onClose} />}
     </Dialog>
   );
@@ -20,6 +23,7 @@ export function ReviewDialog({ target, onClose }: { target: { id: string; commen
 /** Full review with all scores, facts and comments. Used in the dialog and on /r/[id]. */
 export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id: string; focusComments?: boolean; /** Shown at once while the full review loads. */ seed?: FeedReview; onClose?: () => void }) {
   const { me, likes, toggleLike, share, toast, requireAuth, refresh, version } = useApp();
+  const { t } = useT();
   const [r, setR] = useState<FeedReview | null | undefined>(seed?.id === id ? seed : undefined);
   const [cs, setCs] = useState<Comment[]>([]);
   const [text, setText] = useState('');
@@ -55,16 +59,16 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
         <SkRows n={2} h={60} />
       </div>
     );
-  if (r === null) return <div className="db hint">ไม่พบรีวิวนี้ อาจถูกลบไปแล้ว</div>;
+  if (r === null) return <div className="db hint">{t.detail.notFound}</div>;
 
   const liked = likes.has(r.id);
   const likeCount = likeBase + (liked ? 1 : 0);
   const lk = safeLink(r.link);
   const facts: [string, string][] = [
-    ['ราคา', r.price ? `${r.price} บาท` : '-'],
-    ['ความหวาน', r.sweet != null ? `${r.sweet}%` : '-'],
-    ['นม', r.milk || '-'],
-    r.kind === 'powder' ? ['เกรด', r.grade || '-'] : ['ประเภท', DRINKS[r.drink]],
+    [t.detail.price, r.price ? t.detail.baht(r.price) : '–'],
+    [t.detail.sweetness, r.sweet != null ? `${r.sweet}%` : '–'],
+    [t.detail.milk, r.milk ? milkLabel(t, r.milk) : '–'],
+    r.kind === 'powder' ? [t.detail.grade, r.grade || '–'] : [t.detail.drink, t.drinks[r.drink]],
   ];
   const keys = [...SCORE_KEYS, ...(r.vibe != null ? (['vibe'] as const) : [])];
 
@@ -79,7 +83,7 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
       setCs(await fetchComments(id));
       refresh();
     } catch {
-      toast('ส่งคอมเมนต์ไม่สำเร็จ');
+      toast(t.detail.sendFailed);
     } finally {
       setBusy(false);
     }
@@ -91,19 +95,19 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
       setCs(cs.filter((c) => c.id !== cid));
       refresh();
     } catch {
-      toast('ลบคอมเมนต์ไม่สำเร็จ');
+      toast(t.detail.deleteCommentFailed);
     }
   }
 
   async function removeReview() {
-    if (!window.confirm('ลบรีวิวนี้? ลบแล้วกู้คืนไม่ได้')) return;
+    if (!window.confirm(t.detail.confirmDelete)) return;
     try {
       await deleteReview(r!.id);
-      toast('ลบรีวิวแล้ว');
+      toast(t.detail.deleted);
       refresh();
       onClose?.();
     } catch {
-      toast('ลบรีวิวไม่สำเร็จ');
+      toast(t.detail.deleteFailed);
     }
   }
 
@@ -114,7 +118,7 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
         <span>
           <b>{r.display_name}</b>
           <small>
-            @{r.handle} · {ago(r.created_at)}
+            @{r.handle} · {ago(t, r.created_at)}
           </small>
         </span>
       </Link>
@@ -129,9 +133,9 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
       <div className="dtitle">
         <div>
           <h2>{r.name}</h2>
-          <p className="meta">{r.menu || DRINKS[r.drink]}</p>
+          <p className="meta">{r.menu || t.drinks[r.drink]}</p>
         </div>
-        <span className="kind">{r.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
+        <span className="kind">{r.kind === 'powder' ? t.common.homeBrew : t.common.cafe}</span>
       </div>
       <div className="facts">
         {facts.map(([a, b]) => (
@@ -146,7 +150,7 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
           const v = Number(k === 'vibe' ? r.vibe : r[k]);
           return (
             <div key={k} className={k === 'vibe' ? 'vb' : ''}>
-              <span>{SCORE_LABEL[k]}</span>
+              <span>{t.scores[k]}</span>
               <i style={{ ['--w' as string]: `${v * 20}%` }} />
               <b>{v}</b>
             </div>
@@ -155,9 +159,9 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
       </div>
       {r.tags.length > 0 && (
         <div className="tags">
-          {r.tags.map((t) => (
-            <Link key={t} className="tag" href={`/?tag=${encodeURIComponent(t)}`} onClick={onClose}>
-              #{t}
+          {r.tags.map((tg) => (
+            <Link key={tg} className="tag" href={`/?tag=${encodeURIComponent(tg)}`} onClick={onClose}>
+              #{tg}
             </Link>
           ))}
         </div>
@@ -176,24 +180,24 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
         </p>
       )}
       <div className="acts" style={{ margin: '8px 0 0 -10px' }}>
-        <button type="button" className={liked ? 'liked' : ''} aria-pressed={liked} aria-label="ถูกใจ" onClick={() => toggleLike(r)}>
+        <button type="button" className={liked ? 'liked' : ''} aria-pressed={liked} aria-label={t.common.like} onClick={() => toggleLike(r)}>
           <Icon name="heart" />
           {likeCount}
         </button>
         {me?.id === r.user_id && (
           <button type="button" onClick={removeReview}>
             <Icon name="x" />
-            ลบรีวิว
+            {t.detail.deleteReview}
           </button>
         )}
         <button type="button" className="sh" onClick={() => share({ type: 'review', review: r })}>
           <Icon name="share" />
-          แชร์
+          {t.common.share}
         </button>
       </div>
-      <h3 className="cmh">คอมเมนต์ {cs.length}</h3>
+      <h3 className="cmh">{t.detail.commentsN(cs.length)}</h3>
       <div className="cm">
-        {cs.length === 0 && <p className="hint">ยังไม่มีคอมเมนต์ เป็นคนแรกเลย</p>}
+        {cs.length === 0 && <p className="hint">{t.detail.noComments}</p>}
         {cs.map((c) => (
           <div key={c.id}>
             <Avatar name={c.profiles?.display_name ?? '?'} hue={c.profiles?.hue ?? 120} />
@@ -202,12 +206,12 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
                 <b>{c.profiles?.display_name}</b> {c.body}
               </p>
               <small>
-                {ago(c.created_at)}
+                {ago(t, c.created_at)}
                 {me?.id === c.user_id && (
                   <>
                     {' · '}
                     <button type="button" className="more" style={{ minHeight: 0, padding: 0, fontSize: 13 }} onClick={() => removeComment(c.id)}>
-                      ลบ
+                      {t.common.delete}
                     </button>
                   </>
                 )}
@@ -217,8 +221,8 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
         ))}
       </div>
       <form className="cf" onSubmit={send}>
-        <input ref={input} className="in" value={text} onChange={(e) => setText(e.target.value)} placeholder={me ? 'เขียนคอมเมนต์…' : 'เข้าสู่ระบบเพื่อคอมเมนต์'} maxLength={200} aria-label="คอมเมนต์" />
-        <button className="btn pri" type="submit" disabled={busy || !text.trim()} aria-label="ส่งคอมเมนต์">
+        <input ref={input} className="in" value={text} onChange={(e) => setText(e.target.value)} placeholder={me ? t.detail.writeComment : t.detail.signInToComment} maxLength={200} aria-label={t.common.comments} />
+        <button className="btn pri" type="submit" disabled={busy || !text.trim()} aria-label={t.detail.send}>
           <Icon name="arrow" />
         </button>
       </form>

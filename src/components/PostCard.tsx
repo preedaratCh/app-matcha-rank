@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { DRINKS, TIER_COLOR } from '@/lib/constants';
-import { ago, f1, hostOf, metaLine, safeLink } from '@/lib/format';
+import { TIER_COLOR } from '@/lib/constants';
+import { f1, hostOf, metaLine, safeLink } from '@/lib/format';
+import { ago } from '@/lib/i18n';
 import type { FeedReview } from '@/lib/types';
 import { useApp } from './app';
+import { useT } from './i18n';
 import { Avatar, Icon, Star, Visual, bgOf, stagger, tintOf } from './ui';
 
 const BIG_HEART = (
@@ -17,6 +19,7 @@ const BIG_HEART = (
 /** One review in the feed. `likeBase` is the like count without the viewer's own like. */
 export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBase: number; onTag: (t: string) => void; /** Place in the list, for the staggered entrance. */ i?: number }) {
   const { me, likes, following, toggleLike, toggleFollow, openReview, share } = useApp();
+  const { t } = useT();
   const [burst, setBurst] = useState(0);
   const lastTap = useRef(0);
   const pic = useRef<HTMLDivElement>(null);
@@ -43,16 +46,16 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
           <span>
             <b>{r.display_name}</b>
             <small>
-              @{r.handle} · {ago(r.created_at)}
+              @{r.handle} · {ago(t, r.created_at)}
             </small>
           </span>
         </Link>
         {!mine && !following.has(r.user_id) && (
           <button className="fol" type="button" onClick={() => toggleFollow(r.user_id)}>
-            ติดตาม
+            {t.common.follow}
           </button>
         )}
-        <span className="kind">{r.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
+        <span className="kind">{r.kind === 'powder' ? t.common.homeBrew : t.common.cafe}</span>
       </div>
       <div ref={pic} className="pic live" style={{ background: bgOf(r.drink) }} onPointerUp={onPicTap}>
         <Visual r={r} />
@@ -62,7 +65,7 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
           <small>/5</small>
         </span>
         {r.tier && (
-          <span className="tb" style={{ background: TIER_COLOR[r.tier] }} title={`@${r.handle} จัดไว้ tier ${r.tier}`}>
+          <span className="tb" style={{ background: TIER_COLOR[r.tier] }} title={t.post.tierBy(r.handle, r.tier)}>
             {r.tier}
           </span>
         )}
@@ -74,26 +77,26 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
       </div>
       <div className="pb">
         <div className="acts">
-          <button type="button" className={liked ? 'liked' : ''} aria-pressed={liked} aria-label="ถูกใจ" onClick={() => toggleLike(r)}>
+          <button type="button" className={liked ? 'liked' : ''} aria-pressed={liked} aria-label={t.common.like} onClick={() => toggleLike(r)}>
             <Icon name="heart" />
             {likeBase + (liked ? 1 : 0)}
           </button>
-          <button type="button" aria-label="คอมเมนต์" onClick={() => open(true)}>
+          <button type="button" aria-label={t.common.comments} onClick={() => open(true)}>
             <Icon name="comment" />
             {r.comment_count}
           </button>
           <button type="button" className="sh" onClick={() => share({ type: 'review', review: r })}>
             <Icon name="share" />
-            แชร์
+            {t.common.share}
           </button>
         </div>
         <h3>{r.name}</h3>
-        <p className="meta">{metaLine({ ...r, drinkLabel: DRINKS[r.drink] })}</p>
+        <p className="meta">{metaLine(t, r)}</p>
         {r.tags.length > 0 && (
           <div className="tags">
-            {r.tags.map((t) => (
-              <button key={t} type="button" className="tag" onClick={() => onTag(t)}>
-                #{t}
+            {r.tags.map((tg) => (
+              <button key={tg} type="button" className="tag" onClick={() => onTag(tg)}>
+                #{tg}
               </button>
             ))}
           </div>
@@ -106,7 +109,7 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
           </a>
         )}
         <button className="more" type="button" onClick={() => open()}>
-          ดูคะแนนละเอียด{r.comment_count ? ` และ ${r.comment_count} คอมเมนต์` : ''}
+          {t.post.details(r.comment_count)}
           <Icon name="arrow" />
         </button>
       </div>

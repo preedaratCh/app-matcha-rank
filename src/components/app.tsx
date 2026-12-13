@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom';
 import { fetchMe, setFollow, setLike } from '@/lib/data';
 import { liffLinkSettled, signInWithLiff, startLiff } from '@/lib/liff';
 import type { FeedReview, Profile } from '@/lib/types';
+import { LangSwitch, useT } from './i18n';
 import { Avatar, Icon, Logo, useSlidingPill } from './ui';
 import { ReviewForm } from './ReviewForm';
 import { ReviewDialog } from './ReviewDetail';
@@ -41,6 +42,7 @@ export const useApp = () => {
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { t } = useT();
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Profile | null>(null);
@@ -93,10 +95,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const requireAuth = useCallback(() => {
     if (me) return true;
-    toast('เข้าสู่ระบบก่อนนะ');
+    toast(t.common.signInFirst);
     router.push('/login');
     return false;
-  }, [me, router, toast]);
+  }, [me, router, toast, t]);
 
   const toggleLike = useCallback(
     async (r: Pick<FeedReview, 'id'>, on?: boolean) => {
@@ -112,7 +114,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await setLike(r.id, next);
       } catch {
-        toast('กดถูกใจไม่สำเร็จ ลองใหม่อีกครั้ง');
+        toast(t.toast.likeFailed);
         setLikes((s) => {
           const n = new Set(s);
           if (next) n.delete(r.id);
@@ -121,7 +123,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [likes, me, requireAuth, toast],
+    [likes, me, requireAuth, toast, t],
   );
 
   const toggleFollow = useCallback(
@@ -136,13 +138,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           else n.delete(userId);
           return n;
         });
-        toast(next ? 'ติดตามแล้ว' : 'เลิกติดตามแล้ว');
+        toast(next ? t.toast.followed : t.toast.unfollowed);
         setVersion((v) => v + 1);
       } catch {
-        toast('ทำรายการไม่สำเร็จ');
+        toast(t.toast.actionFailed);
       }
     },
-    [following, me, requireAuth, toast],
+    [following, me, requireAuth, toast, t],
   );
 
   /** Opens the review; where the browser can, the tapped picture morphs into the dialog's picture. */
@@ -199,14 +201,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 }
 
 const NAV = [
-  { href: '/', label: 'ฟีด', short: 'ฟีด', icon: 'home' as const },
-  { href: '/ranking', label: 'อันดับรวม', short: 'อันดับ', icon: 'trophy' as const },
-  { href: '/lists', label: 'ลิสต์ของฉัน', short: 'ลิสต์', icon: 'list' as const },
-];
+  { href: '/', key: 'feed', icon: 'home' },
+  { href: '/ranking', key: 'ranking', icon: 'trophy' },
+  { href: '/lists', key: 'lists', icon: 'list' },
+] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { me, compose } = useApp();
+  const { t } = useT();
   const meHref = me ? `/u/${me.handle}` : '/login';
   const on = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const meOn = me ? path === `/u/${me.handle}` : path === '/login';
@@ -226,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <header className={`top ${scrolled ? 'scrolled' : ''}`}>
         <div className="wrap">
-          <Link className="logo" href="/" aria-label="Matcha Rank หน้าแรก">
+          <Link className="logo" href="/" aria-label={t.nav.home}>
             <Logo />
           </Link>
           <nav className="tn" ref={nav}>
@@ -234,24 +237,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={on(n.href) ? 'on' : ''}>
                 <Icon name={n.icon} />
-                {n.label}
+                {t.nav[n.key]}
               </Link>
             ))}
           </nav>
           <div className="tright">
+            <LangSwitch />
             {me ? (
               <>
                 <button className="btn pri newb" type="button" onClick={compose}>
                   <Icon name="plus" />
-                  เขียนรีวิว
+                  {t.common.writeReview}
                 </button>
-                <Link href={meHref} className={`me-link ${meOn ? 'on' : ''}`} aria-label="โปรไฟล์ของฉัน">
+                <Link href={meHref} className={`me-link ${meOn ? 'on' : ''}`} aria-label={t.nav.myProfile}>
                   <Avatar name={me.display_name} hue={me.hue} size={38} />
                 </Link>
               </>
             ) : (
               <Link className="btn pri" href="/login">
-                เข้าสู่ระบบ
+                {t.common.signIn}
               </Link>
             )}
           </div>
@@ -262,37 +266,38 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="wrap">
           <div className="brand">
             <Logo />
-            <span>รีวิว จัดอันดับ และแชร์มัทฉะแก้วโปรดของคุณ</span>
+            <span>{t.nav.tagline}</span>
           </div>
           <nav>
             {NAV.map((n) => (
               <Link key={n.href} href={n.href}>
-                {n.label}
+                {t.nav[n.key]}
               </Link>
             ))}
+            <LangSwitch className="foot" />
           </nav>
           <span>© {new Date().getFullYear()} Matcha Rank</span>
         </div>
       </footer>
-      <nav className="bnav" aria-label="เมนูหลัก">
+      <nav className="bnav" aria-label={t.nav.main}>
         {NAV.slice(0, 2).map((n) => (
           <Link key={n.href} href={n.href} className={on(n.href) ? 'on' : ''}>
             <Icon name={n.icon} />
-            {n.short}
+            {t.nav[n.key]}
           </Link>
         ))}
-        <button type="button" className="plus" onClick={compose} aria-label="เขียนรีวิว">
+        <button type="button" className="plus" onClick={compose} aria-label={t.common.writeReview}>
           <span>
             <Icon name="plus" />
           </span>
         </button>
         <Link href="/lists" className={on('/lists') ? 'on' : ''}>
           <Icon name="list" />
-          ลิสต์
+          {t.nav.listsShort}
         </Link>
         <Link href={meHref} className={meOn ? 'on' : ''}>
           <Icon name="user" />
-          {me ? 'ฉัน' : 'เข้าระบบ'}
+          {me ? t.nav.me : t.common.signIn}
         </Link>
       </nav>
     </>

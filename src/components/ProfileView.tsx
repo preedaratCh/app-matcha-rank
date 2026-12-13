@@ -10,10 +10,12 @@ import { f1 } from '@/lib/format';
 import { rememberSignedOut } from '@/lib/liff';
 import type { FeedReview, Profile, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
+import { useT } from './i18n';
 import { Avatar, CountUp, Icon, Leaf, Page, SkRows, Star, Visual, bgOf, hueVars, stagger } from './ui';
 
 export function ProfileView({ handle }: { handle: string }) {
   const { me, following, toggleFollow, openReview, share, version, toast, reloadMe } = useApp();
+  const { t } = useT();
   const router = useRouter();
   const [p, setP] = useState<Profile | null | undefined>(undefined);
   const [stats, setStats] = useState<ProfileStats | null>(null);
@@ -44,21 +46,21 @@ export function ProfileView({ handle }: { handle: string }) {
 
   // Cheer when the owner sees a badge they did not have on their last visit.
   const mine = !!p && me?.id === p.id && rs.length > 0;
-  const earnedKey = mine ? BADGES.filter((b) => b.earned(rs)).map((b) => b.name).join('|') : '';
+  const earnedKey = mine ? BADGES.filter((b) => b.earned(rs)).map((b) => b.id).join('|') : '';
   useEffect(() => {
     if (!mine || !p) return;
-    const key = `matcha-badges:${p.id}`;
+    const key = `matcha-badge-ids:${p.id}`;
     const seen = localStorage.getItem(key);
     localStorage.setItem(key, earnedKey);
     if (seen === null) return;
     const fresh = earnedKey.split('|').filter((n) => n && !seen.split('|').includes(n));
     if (!fresh.length) return;
-    const t = setTimeout(() => {
+    const id = setTimeout(() => {
       celebrate();
-      toast(`ได้ badge ใหม่: ${fresh.join(', ')}`);
+      toast(t.profile.newBadge(fresh.map((b) => t.badges[b]?.[0] ?? b).join(', ')));
     }, 500);
-    return () => clearTimeout(t);
-  }, [mine, earnedKey, p, toast]);
+    return () => clearTimeout(id);
+  }, [mine, earnedKey, p, toast, t]);
 
   if (p === undefined)
     return (
@@ -70,8 +72,8 @@ export function ProfileView({ handle }: { handle: string }) {
   if (p === null)
     return (
       <div className="empty rise">
-        <b>ไม่พบผู้ใช้ @{handle}</b>
-        <span>ชื่อผู้ใช้อาจเปลี่ยนไปแล้ว</span>
+        <b>{t.profile.notFound(handle)}</b>
+        <span>{t.profile.notFoundHint}</span>
       </div>
     );
 
@@ -85,9 +87,9 @@ export function ProfileView({ handle }: { handle: string }) {
       rememberSignedOut();
       await reloadMe();
       router.push('/');
-      toast('ออกจากระบบแล้ว');
+      toast(t.profile.signedOut);
     } catch {
-      toast('ออกจากระบบไม่สำเร็จ');
+      toast(t.profile.signOutFailed);
     }
   }
 
@@ -99,7 +101,7 @@ export function ProfileView({ handle }: { handle: string }) {
       await updateProfile(next);
       setP({ ...p!, ...next });
       setEditing(false);
-      toast('บันทึกโปรไฟล์แล้ว');
+      toast(t.profile.saved);
       if (next.handle !== p!.handle) router.replace(`/u/${next.handle}`);
       await reloadMe();
     } catch (x) {
@@ -117,16 +119,16 @@ export function ProfileView({ handle }: { handle: string }) {
             <form className="fs" onSubmit={saveProfile} style={{ marginBottom: 0, gridColumn: '1 / -1', width: '100%', textAlign: 'left' }}>
               <div className="g2">
                 <label>
-                  ชื่อที่แสดง
+                  {t.profile.displayName}
                   <input className="in" maxLength={40} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
                 </label>
                 <label>
-                  ชื่อผู้ใช้ (@handle)
+                  {t.profile.handle}
                   <input
                     className="in"
                     required
                     pattern="[a-zA-Z0-9._]{3,24}"
-                    title="ตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว"
+                    title={t.profile.handleRule}
                     value={form.handle}
                     onChange={(e) => setForm({ ...form, handle: e.target.value })}
                     autoCapitalize="none"
@@ -134,16 +136,16 @@ export function ProfileView({ handle }: { handle: string }) {
                 </label>
               </div>
               <label>
-                แนะนำตัว
-                <input className="in" maxLength={120} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="เช่น สายลาเต้ หวาน 25%" />
+                {t.profile.bio}
+                <input className="in" maxLength={120} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder={t.profile.bioPlaceholder} />
               </label>
               <div className="pfa" style={{ justifyContent: 'flex-start' }}>
                 <button className="btn pri" type="submit">
                   <Icon name="check" />
-                  บันทึก
+                  {t.common.save}
                 </button>
                 <button className="btn ghost" type="button" onClick={() => setEditing(false)}>
-                  ยกเลิก
+                  {t.common.cancel}
                 </button>
               </div>
             </form>
@@ -156,9 +158,9 @@ export function ProfileView({ handle }: { handle: string }) {
               <div className="pfa">
                 {isMe ? (
                   <>
-                    <button className="btn pri" type="button" disabled={!top3.length} onClick={() => share({ type: 'top', handle: p.handle, n: 3, items: top3, title: 'แชร์ Top 3 ของฉัน' })}>
+                    <button className="btn pri" type="button" disabled={!top3.length} onClick={() => share({ type: 'top', handle: p.handle, n: 3, items: top3, title: t.profile.shareTop3Title })}>
                       <Icon name="share" />
-                      แชร์ Top 3
+                      {t.profile.shareTop3}
                     </button>
                     <button
                       className="btn outline"
@@ -169,7 +171,7 @@ export function ProfileView({ handle }: { handle: string }) {
                       }}
                     >
                       <Icon name="edit" />
-                      แก้ไขโปรไฟล์
+                      {t.profile.edit}
                     </button>
                   </>
                 ) : (
@@ -177,12 +179,12 @@ export function ProfileView({ handle }: { handle: string }) {
                     {followed ? (
                       <>
                         <Icon name="check" />
-                        กำลังติดตาม
+                        {t.common.following}
                       </>
                     ) : (
                       <>
                         <Icon name="plus" />
-                        ติดตาม
+                        {t.common.follow}
                       </>
                     )}
                   </button>
@@ -194,25 +196,25 @@ export function ProfileView({ handle }: { handle: string }) {
                   <b>
                     <CountUp value={stats?.review_count ?? rs.length} />
                   </b>{' '}
-                  รีวิว
+                  {t.stats.reviews}
                 </span>
                 <span>
                   <b>
                     <CountUp value={stats?.follower_count ?? 0} />
                   </b>{' '}
-                  ผู้ติดตาม
+                  {t.stats.followers}
                 </span>
                 <span>
                   <b>
                     <CountUp value={stats?.following_count ?? 0} />
                   </b>{' '}
-                  กำลังติดตาม
+                  {t.stats.following}
                 </span>
                 <span>
                   <b>
                     <CountUp value={stats?.like_count ?? 0} />
                   </b>{' '}
-                  ไลก์
+                  {t.stats.likes}
                 </span>
               </div>
             </>
@@ -222,7 +224,7 @@ export function ProfileView({ handle }: { handle: string }) {
 
       <h2>
         <Icon name="medal" />
-        Top 3 {isMe ? 'ของฉัน' : `ของ${p.display_name}`}
+        {isMe ? t.profile.top3Mine : t.profile.top3Of(p.display_name)}
       </h2>
       {top3.length ? (
         <div className="pin">
@@ -243,26 +245,26 @@ export function ProfileView({ handle }: { handle: string }) {
           ))}
         </div>
       ) : (
-        <p className="hint">ยังไม่ได้จัด Top 3</p>
+        <p className="hint">{t.profile.noTop3}</p>
       )}
 
       <h2>
         <Icon name="sparkle" />
-        Badge
+        {t.profile.badges}
         <span className="sub">
-          ได้แล้ว {badges.filter((b) => b.ok).length}/{BADGES.length}
+          {t.profile.earned(badges.filter((b) => b.ok).length, BADGES.length)}
         </span>
       </h2>
       <div className="bdg">
-        {badges.length === 0 && <p className="hint">ยังไม่มี badge</p>}
+        {badges.length === 0 && <p className="hint">{t.profile.noBadges}</p>}
         {badges.map((b) => (
-          <span key={b.name} className={`bd ${b.ok ? '' : 'off'}`}>
+          <span key={b.id} className={`bd ${b.ok ? '' : 'off'}`}>
             <span>
               <Leaf />
             </span>
             <span>
-              <b>{b.name}</b>
-              <small>{b.goal}</small>
+              <b>{t.badges[b.id][0]}</b>
+              <small>{t.badges[b.id][1]}</small>
             </span>
           </span>
         ))}
@@ -270,11 +272,11 @@ export function ProfileView({ handle }: { handle: string }) {
 
       <h2>
         <Icon name="grid" />
-        รีวิวทั้งหมด
-        <span className="sub">{rs.length} แก้ว</span>
+        {t.profile.allReviews}
+        <span className="sub">{t.profile.cups(rs.length)}</span>
       </h2>
       {rs.length === 0 ? (
-        <p className="hint">ยังไม่มีรีวิว</p>
+        <p className="hint">{t.profile.noReviews}</p>
       ) : (
         <div className="pg">
           {rs.map((r, i) => (
@@ -288,7 +290,7 @@ export function ProfileView({ handle }: { handle: string }) {
       {isMe && (
         <button className="btn outline leave" type="button" onClick={leave}>
           <Icon name="logout" />
-          ออกจากระบบ
+          {t.profile.signOut}
         </button>
       )}
     </Page>

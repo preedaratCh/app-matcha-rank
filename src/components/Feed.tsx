@@ -7,19 +7,15 @@ import { fetchFeed, fetchRankings, fetchStats, type FeedQuery } from '@/lib/data
 import { f1 } from '@/lib/format';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
+import { useT } from './i18n';
 import { PostCard } from './PostCard';
 import { Avatar, CountUp, Cup, Icon, Page, SkPosts, Star, Visual, bgOf, hueVars, tintOf } from './ui';
 
-const FILTERS: [FeedQuery['filter'], string][] = [
-  ['all', 'ทั้งหมด'],
-  ['follow', 'กำลังติดตาม'],
-  ['cafe', 'ร้าน / เมนู'],
-  ['powder', 'ผงชงเอง'],
-  ['mine', 'ของฉัน'],
-];
+const FILTERS: FeedQuery['filter'][] = ['all', 'follow', 'cafe', 'powder', 'mine'];
 
 export function Feed() {
   const { me, ready, following, likes, version, compose, toast } = useApp();
+  const { t } = useT();
   const router = useRouter();
   const params = useSearchParams();
   const tag = params.get('tag');
@@ -34,8 +30,8 @@ export function Feed() {
   const followingKey = [...following].sort().join(',');
 
   useEffect(() => {
-    const t = setTimeout(() => setTerm(q), 300);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setTerm(q), 300);
+    return () => clearTimeout(id);
   }, [q]);
 
   useEffect(() => {
@@ -46,7 +42,7 @@ export function Feed() {
       .catch(() => {
         if (live) {
           setRows([]);
-          toast('โหลดฟีดไม่สำเร็จ');
+          toast(t.feed.loadFailed);
         }
       });
     return () => {
@@ -78,13 +74,13 @@ export function Feed() {
 
   const popularTags = useMemo(() => {
     const c = new Map<string, number>();
-    for (const r of latest) for (const t of r.tags) c.set(t, (c.get(t) ?? 0) + 1);
+    for (const r of latest) for (const tg of r.tags) c.set(tg, (c.get(tg) ?? 0) + 1);
     return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [latest]);
 
-  const setTag = (t: string | null) => router.push(t ? `/?tag=${encodeURIComponent(t)}` : '/', { scroll: true });
+  const setTag = (tg: string | null) => router.push(tg ? `/?tag=${encodeURIComponent(tg)}` : '/', { scroll: true });
   const hour = new Date().getHours();
-  const greet = hour < 11 ? 'อรุณสวัสดิ์' : hour < 17 ? 'บ่ายนี้ดื่มอะไรดี' : 'สวัสดีตอนเย็น';
+  const greet = t.feed.greet(hour);
 
   return (
     <Page className="cols">
@@ -95,7 +91,7 @@ export function Feed() {
               {greet}
               {me ? `, ${me.display_name}` : ''}
             </h1>
-            <p>ดูว่าเพื่อนๆ ดื่มมัทฉะแก้วไหนกันอยู่</p>
+            <p>{t.feed.sub}</p>
           </div>
         </div>
         {hot[0] && !tag && <Spotlight g={hot[0]} />}
@@ -106,7 +102,7 @@ export function Feed() {
                 <Icon name="plus" />
               </span>
             </span>
-            <em>เพิ่มแก้ว</em>
+            <em>{t.feed.newReview}</em>
           </button>
           {stories.map((r) => (
             <Link key={r.user_id} className="sto" href={`/u/${r.handle}`}>
@@ -122,12 +118,12 @@ export function Feed() {
         <div className="tools">
           <label className="search">
             <Icon name="search" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาร้าน เมนู หรือคน…" aria-label="ค้นหา" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.feed.search} aria-label={t.feed.search} />
           </label>
-          <select className="chip" value={sort} onChange={(e) => setSort(e.target.value as FeedQuery['sort'])} aria-label="เรียงตาม">
-            <option value="new">ล่าสุด</option>
-            <option value="top">คะแนนสูง</option>
-            <option value="hot">ฮอตสุด</option>
+          <select className="chip" value={sort} onChange={(e) => setSort(e.target.value as FeedQuery['sort'])} aria-label={t.feed.sortBy}>
+            <option value="new">{t.feed.sort.new}</option>
+            <option value="top">{t.feed.sort.top}</option>
+            <option value="hot">{t.feed.sort.hot}</option>
           </select>
         </div>
         <div className="chips">
@@ -137,9 +133,9 @@ export function Feed() {
               <Icon name="x" />
             </button>
           )}
-          {FILTERS.filter(([k]) => me || (k !== 'mine' && k !== 'follow')).map(([k, label]) => (
+          {FILTERS.filter((k) => me || (k !== 'mine' && k !== 'follow')).map((k) => (
             <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>
-              {label}
+              {t.feed.filter[k]}
             </button>
           ))}
         </div>
@@ -147,11 +143,11 @@ export function Feed() {
           {rows === null && <SkPosts />}
           {rows?.length === 0 && (
             <div className="empty rise">
-              <b>{filter === 'follow' ? 'ยังไม่มีรีวิวจากคนที่คุณติดตาม' : filter === 'mine' ? 'คุณยังไม่ได้รีวิวเลย' : 'ไม่เจอรีวิวที่ตรงกัน'}</b>
-              <span>ลองเป็นคนแรกที่รีวิวแก้วนี้ดูไหม</span>
+              <b>{filter === 'follow' ? t.feed.emptyFollow : filter === 'mine' ? t.feed.emptyMine : t.feed.emptyAll}</b>
+              <span>{t.feed.emptyHint}</span>
               <button className="btn pri" type="button" onClick={compose}>
                 <Icon name="plus" />
-                เขียนรีวิว
+                {t.common.writeReview}
               </button>
             </div>
           )}
@@ -173,20 +169,20 @@ export function Feed() {
               <div className="stats">
                 <div>
                   <b>{stats?.review_count ?? '–'}</b>
-                  <span>รีวิว</span>
+                  <span>{t.stats.reviews}</span>
                 </div>
                 <div>
                   <b>{stats?.follower_count ?? '–'}</b>
-                  <span>ผู้ติดตาม</span>
+                  <span>{t.stats.followers}</span>
                 </div>
                 <div>
                   <b>{stats?.like_count ?? '–'}</b>
-                  <span>ไลก์</span>
+                  <span>{t.stats.likes}</span>
                 </div>
               </div>
               <Link className="btn pri" href="/lists">
                 <Icon name="list" />
-                จัด Tier list / Top 3
+                {t.feed.arrange}
               </Link>
             </div>
           </div>
@@ -194,7 +190,7 @@ export function Feed() {
         <div className="box">
           <h3>
             <Icon name="flame" />
-            ฮิตตอนนี้
+            {t.feed.trending}
           </h3>
           <div className="hot">
             {hot.map((g, i) => (
@@ -213,12 +209,12 @@ export function Feed() {
           <div className="box">
             <h3>
               <Icon name="sparkle" />
-              แท็กยอดนิยม
+              {t.feed.popularTags}
             </h3>
             <div className="tags">
-              {popularTags.map(([t, n]) => (
-                <button key={t} type="button" className="tag" onClick={() => setTag(t)}>
-                  #{t} <span className="sub">{n}</span>
+              {popularTags.map(([tg, n]) => (
+                <button key={tg} type="button" className="tag" onClick={() => setTag(tg)}>
+                  #{tg} <span className="sub">{n}</span>
                 </button>
               ))}
             </div>
@@ -231,16 +227,17 @@ export function Feed() {
 
 /** The cup at the top of the ranking, shown big above the feed. */
 function Spotlight({ g }: { g: PlaceRanking }) {
+  const { t } = useT();
   return (
     <Link className="spot" href="/ranking" style={tintOf(g.drink)}>
       <div>
         <span className="eyebrow">
           <Icon name="trophy" />
-          อันดับ 1 ตอนนี้
+          {t.feed.spotlight}
         </span>
         <h2>{g.name}</h2>
         <p>
-          {g.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'} · จาก {g.review_count} รีวิว
+          {g.kind === 'powder' ? t.common.homeBrew : t.common.cafe} · {t.feed.fromReviews(g.review_count)}
         </p>
         <div className="score">
           <Star />
@@ -250,7 +247,7 @@ function Spotlight({ g }: { g: PlaceRanking }) {
           <small>/5</small>
         </div>
         <span className="go">
-          ดูอันดับทั้งหมด
+          {t.feed.seeRanking}
           <Icon name="arrow" />
         </span>
       </div>

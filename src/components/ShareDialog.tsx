@@ -5,19 +5,16 @@ import { inLine } from '@/lib/browser';
 import { f1, siteUrl } from '@/lib/format';
 import { makeCard, type CardFormat, type CardInput, type CardTheme } from '@/lib/shareCard';
 import { useApp } from './app';
+import { useT } from './i18n';
 import { Dialog, Icon, Seg } from './ui';
 
 export type ShareTarget = CardInput & { title?: string };
 
-const FORMATS: [CardFormat, string][] = [
-  ['story', 'Story 9:16'],
-  ['lemon8', 'Lemon8 3:4'],
-  ['post', 'โพสต์ 4:5'],
-];
-const THEMES: [CardTheme, string, string][] = [
-  ['oat', 'โอ๊ต', '#f6f1e4'],
-  ['matcha', 'มัทฉะ', '#62803a'],
-  ['berry', 'เบอร์รี่', '#f8d3db'],
+const FORMATS: CardFormat[] = ['story', 'lemon8', 'post'];
+const THEMES: [CardTheme, string][] = [
+  ['oat', '#f6f1e4'],
+  ['matcha', '#62803a'],
+  ['berry', '#f8d3db'],
 ];
 
 const dataUrl = (blob: Blob) =>
@@ -29,8 +26,9 @@ const dataUrl = (blob: Blob) =>
   });
 
 export function ShareDialog({ target, onClose }: { target: ShareTarget | null; onClose: () => void }) {
+  const { t } = useT();
   return (
-    <Dialog open={!!target} onClose={onClose} header={<h2>{target?.title ?? 'แชร์ไปอวด'}</h2>}>
+    <Dialog open={!!target} onClose={onClose} header={<h2>{target?.title ?? t.share.title}</h2>}>
       {target && <ShareBody target={target} />}
     </Dialog>
   );
@@ -38,6 +36,7 @@ export function ShareDialog({ target, onClose }: { target: ShareTarget | null; o
 
 function ShareBody({ target }: { target: ShareTarget }) {
   const { toast } = useApp();
+  const { t } = useT();
   const [fmt, setFmt] = useState<CardFormat>('story');
   const [theme, setTheme] = useState<CardTheme>('oat');
   const [img, setImg] = useState<{ blob: Blob; url: string; key: string } | null>(null);
@@ -52,13 +51,13 @@ function ShareBody({ target }: { target: ShareTarget }) {
   }, [target]);
   const message =
     target.type === 'review'
-      ? `${target.review.name} ได้ ${f1(target.review.score)}/5 จากฉัน #MatchaRank`
-      : `${target.type === 'top' ? `Top ${target.n}` : 'Tier list'} มัทฉะของฉัน ใครเห็นด้วยบ้าง #MatchaRank`;
+      ? t.share.reviewMsg(target.review.name, f1(target.review.score))
+      : t.share.listMsg(target.type === 'top' ? t.share.topN(target.n) : t.share.tierList);
 
   useEffect(() => {
     let live = true;
     let made: string | null = null;
-    makeCard(target, fmt, theme)
+    makeCard(target, fmt, theme, t)
       .then(async (blob) => {
         // Inside LINE people save by long-pressing; a data: address can be read by the app, a blob: one may not.
         const url = inLine() ? await dataUrl(blob) : URL.createObjectURL(blob);
@@ -66,12 +65,12 @@ function ShareBody({ target }: { target: ShareTarget }) {
         if (!live) return made ? URL.revokeObjectURL(made) : undefined;
         setImg({ blob, url, key: `${fmt}-${theme}` });
       })
-      .catch(() => live && toast('สร้างรูปไม่สำเร็จ'));
+      .catch(() => live && toast(t.share.makeFailed));
     return () => {
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [target, fmt, theme, toast]);
+  }, [target, fmt, theme, toast, t]);
 
   const file = img ? new File([img.blob], `matcha-rank-${fmt}.png`, { type: 'image/png' }) : null;
   const canShareFile = !!file && typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] });
@@ -81,18 +80,18 @@ function ShareBody({ target }: { target: ShareTarget }) {
     try {
       await navigator.share({ files: [file], text: `${message} ${link}` });
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast('แชร์ไม่สำเร็จ ลองบันทึกรูปแทน');
+      if ((e as Error).name !== 'AbortError') toast(t.share.shareFailed);
     }
   }
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      toast('คัดลอกลิงก์แล้ว');
+      toast(t.share.copied);
     } catch {
       // Embedded browsers may refuse the clipboard API; the older way still works in most.
       linkBox.current?.select();
-      toast(document.execCommand('copy') ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่ได้ ลองแชร์ด้วยปุ่มด้านล่างแทนนะ');
+      toast(document.execCommand('copy') ? t.share.copied : t.share.copyFailed);
     }
   }
 
@@ -107,13 +106,13 @@ function ShareBody({ target }: { target: ShareTarget }) {
   return (
     <div className="db share">
       <div>
-        <Seg value={fmt} options={FORMATS} onChange={setFmt} />
+        <Seg value={fmt} options={FORMATS.map((f) => [f, t.share.formats[f]])} onChange={setFmt} />
         <div className="prev" style={{ opacity: busy && img ? 0.5 : 1 }}>
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={img.url} src={img.url} alt="การ์ดสำหรับแชร์" />
+            <img key={img.url} src={img.url} alt={t.share.card} />
           ) : (
-            <span className="spin" role="status" aria-label="กำลังสร้างรูป" />
+            <span className="spin" role="status" aria-label={t.share.making} />
           )}
         </div>
       </div>
@@ -121,40 +120,40 @@ function ShareBody({ target }: { target: ShareTarget }) {
         {canShareFile ? (
           <button className="btn pri lg big" type="button" onClick={nativeShare} disabled={busy}>
             <Icon name="share" />
-            แชร์รูปไป IG / LINE / Lemon8
+            {t.share.toApps}
           </button>
         ) : inLine() ? (
-          <p className="hold">กดค้างที่รูปเพื่อบันทึกหรือส่งต่อ</p>
+          <p className="hold">{t.share.hold}</p>
         ) : (
           img && (
             <a className="btn pri lg big" href={img.url} download={`matcha-rank-${fmt}.png`}>
               <Icon name="arrow" />
-              บันทึกรูป
+              {t.share.saveImage}
             </a>
           )
         )}
         <div className="lb" style={{ marginBottom: 6 }}>
-          ธีมการ์ด
+          {t.share.theme}
         </div>
         <Seg
           value={theme}
-          options={THEMES.map(([t, label, dot]) => [
-            t,
+          options={THEMES.map(([th, dot]) => [
+            th,
             <>
               <span className="dot" style={{ background: dot }} />
-              {label}
+              {t.share.themes[th]}
             </>,
           ])}
           onChange={setTheme}
         />
         <div className="lb" style={{ marginBottom: 6 }}>
-          แชร์ลิงก์
+          {t.share.shareLink}
         </div>
         <div className="copy">
           <input ref={linkBox} readOnly value={link} tabIndex={-1} aria-hidden />
           <button className="btn ghost" type="button" onClick={copy}>
             <Icon name="link" />
-            คัดลอกลิงก์
+            {t.share.copyLink}
           </button>
         </div>
         <div className="soc">
@@ -165,7 +164,7 @@ function ShareBody({ target }: { target: ShareTarget }) {
             </a>
           ))}
         </div>
-        <p className="note">IG Story, TikTok และ Lemon8 ไม่มีลิงก์แชร์จากเว็บ {canShareFile ? 'ใช้ปุ่มด้านบนเพื่อส่งรูปเข้าแอป หรือ' : ''}บันทึกรูปแล้วอัปโหลดในแอปได้เลย</p>
+        <p className="note">{t.share.note(canShareFile)}</p>
       </div>
     </div>
   );

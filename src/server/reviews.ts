@@ -2,7 +2,8 @@ import 'server-only';
 import { and, desc, eq, inArray, or, like, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { comments, follows, likes, photos, reviews, topLists, users } from '@/db/schema';
-import { DRINKS, GRADES, MAX_TAGS, SCORE_KEYS, SWEETS, TAGS, TIERS, type Drink, type Tier } from '@/lib/constants';
+import { DICTS } from '@/lib/i18n';
+import { DRINKS, GRADES, MAX_TAGS, SCORE_KEYS, SWEETS, TIERS, type Drink, type Tier } from '@/lib/constants';
 import { MAX_TAG_LENGTH, cleanTag, tagKey } from '@/lib/tags';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { HttpError, isUuid, text } from './http';
@@ -117,7 +118,7 @@ function parseLink(v: unknown): string | null {
 function parseReview(b: Record<string, unknown>) {
   const kind = b.kind;
   if (kind !== 'cafe' && kind !== 'powder') throw bad('ประเภทรีวิว');
-  if (typeof b.drink !== 'string' || !Object.hasOwn(DRINKS, b.drink)) throw bad('เมนู');
+  if (typeof b.drink !== 'string' || !DRINKS.includes(b.drink as Drink)) throw bad('เมนู');
   if (b.sweet != null && !SWEETS.includes(b.sweet as number)) throw bad('ความหวาน');
   const grade = text(b.grade, 'เกรด', 20);
   if (grade && !GRADES.includes(grade)) throw bad('เกรด');
@@ -165,7 +166,7 @@ export async function listTags(): Promise<string[]> {
 /** Drops repeats and uses the spelling already on the site, so one tag does not become several. */
 async function settleTags(tags: string[]) {
   if (!tags.length) return tags;
-  const known = new Map([...TAGS, ...(await listTags())].map((t) => [tagKey(t), t]));
+  const known = new Map([...DICTS.en.tagIdeas, ...DICTS.th.tagIdeas, ...(await listTags())].map((t) => [tagKey(t), t]));
   return [...new Map(tags.map((t) => [tagKey(t), known.get(tagKey(t)) ?? t])).values()];
 }
 
