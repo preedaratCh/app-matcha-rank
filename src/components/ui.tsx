@@ -154,32 +154,6 @@ export const stagger = (i: number) => ({ '--i': i }) as CSSProperties;
 
 const still = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/**
- * Leans an element towards the mouse in 3D. Sets --rx/--ry (degrees) and --mx/--my (-1…1)
- * on the element; CSS decides what moves. Touch is left alone so scrolling stays smooth.
- */
-export function tilt(max = 8) {
-  return {
-    onPointerMove(e: React.PointerEvent<HTMLElement>) {
-      if (e.pointerType !== 'mouse' || still()) return;
-      const el = e.currentTarget;
-      const b = el.getBoundingClientRect();
-      const x = ((e.clientX - b.left) / b.width) * 2 - 1;
-      const y = ((e.clientY - b.top) / b.height) * 2 - 1;
-      el.style.setProperty('--mx', x.toFixed(3));
-      el.style.setProperty('--my', y.toFixed(3));
-      el.style.setProperty('--rx', `${(-y * max).toFixed(2)}deg`);
-      el.style.setProperty('--ry', `${(x * max).toFixed(2)}deg`);
-      el.dataset.tilt = 'on';
-    },
-    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
-      const el = e.currentTarget;
-      for (const k of ['--mx', '--my', '--rx', '--ry']) el.style.removeProperty(k);
-      delete el.dataset.tilt;
-    },
-  };
-}
-
 /** A number that counts up from zero the first time it scrolls into view. */
 export function CountUp({ value, decimals = 0, ms = 1100 }: { value: number; decimals?: number; ms?: number }) {
   const ref = useRef<HTMLSpanElement>(null);

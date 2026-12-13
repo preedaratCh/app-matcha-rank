@@ -5,7 +5,7 @@
 const COLORS = ['#6a9236', '#8fb04f', '#b7d686', '#35521c', '#f2a7b8', '#e7b43f'];
 const LEAF = '<svg viewBox="0 0 24 24"><path d="M12 2Q21 12 12 22Q3 12 12 2Z" fill="currentColor"/><path d="M12 5v15" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/></svg>';
 
-export function celebrate(from?: { x: number; y: number }, count = 64) {
+export function celebrate(from?: { x: number; y: number }, count = 28) {
   if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const x0 = from?.x ?? window.innerWidth / 2;
   const y0 = from?.y ?? window.innerHeight * 0.45;
@@ -19,11 +19,11 @@ export function celebrate(from?: { x: number; y: number }, count = 64) {
   for (let i = 0; i < count; i++) {
     const el = document.createElement('i');
     el.innerHTML = LEAF;
-    const size = 16 + Math.random() * 18;
+    const size = 12 + Math.random() * 10;
     el.style.cssText = `left:${x0}px;top:${y0}px;width:${size}px;height:${size}px;color:${COLORS[i % COLORS.length]}`;
     layer.append(el);
     const angle = Math.random() * Math.PI * 2;
-    const power = 160 + Math.random() * 380;
+    const power = 110 + Math.random() * 230;
     const dx = Math.cos(angle) * power;
     const dy = Math.sin(angle) * power - 160;
     const spin = (Math.random() - 0.5) * 900;

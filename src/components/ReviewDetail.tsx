@@ -7,7 +7,7 @@ import { addComment, deleteComment, deleteReview, fetchComments, fetchReview } f
 import { ago, f1, hostOf, safeLink } from '@/lib/format';
 import type { Comment, FeedReview } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Dialog, Icon, SkRows, Star, Visual, bgOf, tilt, tintOf } from './ui';
+import { Avatar, Dialog, Icon, SkRows, Star, Visual, bgOf, tintOf } from './ui';
 
 export function ReviewDialog({ target, onClose }: { target: { id: string; comments: boolean; seed?: FeedReview } | null; onClose: () => void }) {
   return (
@@ -118,9 +118,8 @@ export function ReviewDetail({ id, focusComments = false, seed, onClose }: { id:
           </small>
         </span>
       </Link>
-      <div className="dv pic live tilt" style={{ background: bgOf(r.drink), ...tintOf(r.drink), viewTransitionName: 'hero' }} {...tilt(5)}>
+      <div className="dv pic live" style={{ background: bgOf(r.drink), ...tintOf(r.drink), viewTransitionName: 'hero' }}>
         <Visual r={r} />
-        <span className="glare" aria-hidden />
         <span className="stk">
           <Star />
           <b>{f1(r.score)}</b>

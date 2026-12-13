@@ -6,7 +6,7 @@ import { DRINKS, TIER_COLOR } from '@/lib/constants';
 import { ago, f1, hostOf, metaLine, safeLink } from '@/lib/format';
 import type { FeedReview } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Icon, Star, Visual, bgOf, stagger, tilt, tintOf } from './ui';
+import { Avatar, Icon, Star, Visual, bgOf, stagger, tintOf } from './ui';
 
 const BIG_HEART = (
   <svg viewBox="0 0 24 24" aria-hidden>
@@ -54,9 +54,8 @@ export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBas
         )}
         <span className="kind">{r.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
       </div>
-      <div ref={pic} className="pic live tilt" style={{ background: bgOf(r.drink) }} onPointerUp={onPicTap} {...tilt()}>
+      <div ref={pic} className="pic live" style={{ background: bgOf(r.drink) }} onPointerUp={onPicTap}>
         <Visual r={r} />
-        <span className="glare" aria-hidden />
         <span className="stk">
           <Star />
           <b>{f1(r.score)}</b>

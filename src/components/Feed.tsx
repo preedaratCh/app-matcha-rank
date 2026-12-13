@@ -8,7 +8,7 @@ import { f1 } from '@/lib/format';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { PostCard } from './PostCard';
-import { Avatar, CountUp, Cup, Icon, Page, SkPosts, Star, Visual, bgOf, hueVars, tilt, tintOf } from './ui';
+import { Avatar, CountUp, Cup, Icon, Page, SkPosts, Star, Visual, bgOf, hueVars, tintOf } from './ui';
 
 const FILTERS: [FeedQuery['filter'], string][] = [
   ['all', 'ทั้งหมด'],
@@ -232,7 +232,7 @@ export function Feed() {
 /** The cup at the top of the ranking, shown big above the feed. */
 function Spotlight({ g }: { g: PlaceRanking }) {
   return (
-    <Link className="spot tilt" href="/ranking" style={tintOf(g.drink)} {...tilt(5)}>
+    <Link className="spot" href="/ranking" style={tintOf(g.drink)}>
       <div>
         <span className="eyebrow">
           <Icon name="trophy" />
@@ -258,7 +258,6 @@ function Spotlight({ g }: { g: PlaceRanking }) {
         <Cup drink={g.drink} color={g.color} />
         <span className="crown" />
       </div>
-      <span className="glare" aria-hidden />
     </Link>
   );
 }
