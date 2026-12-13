@@ -47,7 +47,7 @@ const guest = client();
 test('accounts', async () => {
   const again = { ...a.account };
   assert.equal((await guest('POST', 'auth/signup', { ...again, handle: `x.${run}` })).status, 409);
-  assert.equal((await guest('POST', 'auth/signup', { ...again, email: `x.${run}@matcha.test` })).body.error, 'ชื่อผู้ใช้นี้มีคนใช้แล้ว');
+  assert.equal((await guest('POST', 'auth/signup', { ...again, email: `x.${run}@matcha.test` })).body.error, 'That username is taken.');
   assert.equal((await guest('POST', 'auth/signup', { ...again, email: `y.${run}@matcha.test`, handle: `y.${run}`, password: 'short' })).status, 400);
   const c = client();
   assert.equal((await c('POST', 'auth/login', { email: a.account.email, password: 'wrong-password' })).status, 401);

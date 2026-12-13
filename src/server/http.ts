@@ -1,4 +1,5 @@
 import 'server-only';
+import { localize } from './messages';
 
 /** An error whose message is meant for the user. Anything else becomes a plain 500. */
 export class HttpError extends Error {
@@ -19,9 +20,9 @@ export function route<C>(handler: (req: Request, ctx: C) => Promise<unknown>) {
       const out = await handler(req, ctx);
       return out instanceof Response ? out : Response.json(out ?? null, { headers: { 'Cache-Control': 'private, no-store' } });
     } catch (e) {
-      if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
+      if (e instanceof HttpError) return Response.json({ error: localize(req, e.message) }, { status: e.status });
       console.error(`${req.method} ${new URL(req.url).pathname}`, e);
-      return Response.json({ error: 'ระบบขัดข้อง ลองใหม่อีกครั้ง' }, { status: 500 });
+      return Response.json({ error: localize(req, 'ระบบขัดข้อง ลองใหม่อีกครั้ง') }, { status: 500 });
     }
   };
 }
