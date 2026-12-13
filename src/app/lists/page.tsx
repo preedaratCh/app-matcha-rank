@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/components/app';
-import { Visual, bgOf } from '@/components/ui';
+import { Icon, Page, PageHead, Seg, SkRows, Visual, bgOf } from '@/components/ui';
 import { DRINKS, MEDAL, TIERS, TIER_COLOR, type Tier } from '@/lib/constants';
 import { fetchTopList, fetchUserReviews, saveTopList, setTier } from '@/lib/data';
 import { f1 } from '@/lib/format';
@@ -68,15 +68,22 @@ export default function ListsPage() {
 
   if (ready && !me)
     return (
-      <div className="empty">
-        เข้าสู่ระบบเพื่อจัด Tier list และ Top 3 ของคุณ
-        <br />
-        <Link className="btn pri" href="/login">
-          เข้าสู่ระบบ
-        </Link>
+      <Page>
+        <div className="empty rise">
+          <b>จัด Tier list และ Top 3 ของคุณ</b>
+          <span>เข้าสู่ระบบเพื่อเริ่มจัดอันดับแก้วที่คุณรีวิวไว้</span>
+          <Link className="btn pri" href="/login">
+            เข้าสู่ระบบ
+          </Link>
+        </div>
+      </Page>
+    );
+  if (!mine)
+    return (
+      <div className="tier">
+        <SkRows n={6} h={112} />
       </div>
     );
-  if (!mine) return <p className="hint">กำลังโหลด…</p>;
 
   const n = mode === 'tier' ? 3 : mode;
   const slots = Array.from({ length: n }, (_, i) => tops[n][i] ?? null);
@@ -234,25 +241,28 @@ export default function ListsPage() {
   }
 
   return (
-    <section>
-      <div className="head">
-        <h2>{title}</h2>
+    <Page>
+      <PageHead eyebrow="My lists" icon="list" title={title} sub="จัดแก้วที่คุณรีวิวไว้ แล้วแชร์เป็นการ์ดสวยๆ ไปอวดเพื่อน">
         <button className="btn pri" type="button" onClick={shareList} disabled={mine.length === 0}>
+          <Icon name="share" />
           แชร์เป็นรูป
         </button>
-      </div>
-      <div className="seg modes">
-        {(['tier', 3, 5] as Mode[]).map((m) => (
-          <button key={m} type="button" className={mode === m ? 'on' : ''} onClick={() => (setMode(m), setSel(null))}>
-            {m === 'tier' ? 'Tier S–D' : `Top ${m}`}
-          </button>
-        ))}
-      </div>
+      </PageHead>
+      <Seg
+        className="modes"
+        value={mode}
+        options={(['tier', 3, 5] as Mode[]).map((m) => [m, m === 'tier' ? 'Tier S–D' : `Top ${m}`])}
+        onChange={(m) => (setMode(m), setSel(null))}
+      />
       {mine.length === 0 ? (
-        <div className="empty">รีวิวแก้วแรกก่อน แล้วค่อยมาจัดอันดับกัน</div>
+        <div className="empty rise">
+          <b>ยังไม่มีแก้วให้จัด</b>
+          <span>รีวิวแก้วแรกก่อน แล้วค่อยมาจัดอันดับกัน</span>
+        </div>
       ) : (
         <>
-          <p className="hint">
+          <p className="tip">
+            <Icon name="hand" />
             {mode === 'tier'
               ? 'แตะแก้วแล้วแตะแถวที่จะวาง หรือกดค้างแล้วลาก'
               : 'แตะแก้วแล้วแตะอันดับที่จะวาง หรือกดค้างแล้วลาก วางทับแก้วเดิมจะสลับที่กัน'}
@@ -281,9 +291,7 @@ export default function ListsPage() {
                           </div>
                         </>
                       ) : (
-                        <span className="hint" style={{ margin: 8 }}>
-                          วางแก้วตรงนี้
-                        </span>
+                        <span className="slot">วางแก้วอันดับ {i + 1} ตรงนี้</span>
                       ),
                     );
                   }),
@@ -292,6 +300,6 @@ export default function ListsPage() {
           </div>
         </>
       )}
-    </section>
+    </Page>
   );
 }

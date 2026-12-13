@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ReviewDetail } from '@/components/ReviewDetail';
+import { Page } from '@/components/ui';
 import { DRINKS } from '@/lib/constants';
 import { f1 } from '@/lib/format';
 import { getPublicReview } from '@/lib/server';
@@ -18,8 +19,8 @@ export default async function ReviewPage({ params }: PageProps<'/r/[id]'>) {
   const { id } = await params;
   if (!(await getPublicReview(id))) notFound();
   return (
-    <div className="page-card">
+    <Page className="page-card">
       <ReviewDetail id={id} />
-    </div>
+    </Page>
   );
 }

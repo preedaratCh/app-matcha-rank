@@ -8,7 +8,7 @@ import { f1 } from '@/lib/format';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { PostCard } from './PostCard';
-import { Avatar, Cup, Icon, Visual, bgOf } from './ui';
+import { Avatar, Cup, Icon, Page, SkPosts, Visual, bgOf, hueVars } from './ui';
 
 const FILTERS: [FeedQuery['filter'], string][] = [
   ['all', 'ทั้งหมด'],
@@ -83,10 +83,21 @@ export function Feed() {
   }, [latest]);
 
   const setTag = (t: string | null) => router.push(t ? `/?tag=${encodeURIComponent(t)}` : '/', { scroll: true });
+  const hour = new Date().getHours();
+  const greet = hour < 11 ? 'อรุณสวัสดิ์' : hour < 17 ? 'บ่ายนี้ดื่มอะไรดี' : 'สวัสดีตอนเย็น';
 
   return (
-    <div className="cols">
+    <Page className="cols">
       <div>
+        <div className="hello">
+          <div>
+            <h1>
+              {greet}
+              {me ? `, ${me.display_name}` : ''}
+            </h1>
+            <p>ดูว่าเพื่อนๆ ดื่มมัทฉะแก้วไหนกันอยู่</p>
+          </div>
+        </div>
         <div className="stories">
           <button className="sto" type="button" onClick={compose}>
             <span className="ring seen">
@@ -108,7 +119,10 @@ export function Feed() {
           ))}
         </div>
         <div className="tools">
-          <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาร้าน เมนู คน…" aria-label="ค้นหา" />
+          <label className="search">
+            <Icon name="search" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาร้าน เมนู หรือคน…" aria-label="ค้นหา" />
+          </label>
           <select className="chip" value={sort} onChange={(e) => setSort(e.target.value as FeedQuery['sort'])} aria-label="เรียงตาม">
             <option value="new">ล่าสุด</option>
             <option value="top">คะแนนสูง</option>
@@ -118,7 +132,8 @@ export function Feed() {
         <div className="chips">
           {tag && (
             <button type="button" className="chip on" onClick={() => setTag(null)}>
-              #{tag} ×
+              #{tag}
+              <Icon name="x" />
             </button>
           )}
           {FILTERS.filter(([k]) => me || (k !== 'mine' && k !== 'follow')).map(([k, label]) => (
@@ -128,52 +143,58 @@ export function Feed() {
           ))}
         </div>
         <div className="feed">
-          {rows === null && <p className="hint">กำลังโหลด…</p>}
+          {rows === null && <SkPosts />}
           {rows?.length === 0 && (
-            <div className="empty">
-              {filter === 'follow' ? 'ยังไม่มีรีวิวจากคนที่คุณติดตาม' : filter === 'mine' ? 'คุณยังไม่ได้รีวิวเลย' : 'ไม่เจอรีวิวที่ตรงกัน'}
-              <br />
+            <div className="empty rise">
+              <b>{filter === 'follow' ? 'ยังไม่มีรีวิวจากคนที่คุณติดตาม' : filter === 'mine' ? 'คุณยังไม่ได้รีวิวเลย' : 'ไม่เจอรีวิวที่ตรงกัน'}</b>
+              <span>ลองเป็นคนแรกที่รีวิวแก้วนี้ดูไหม</span>
               <button className="btn pri" type="button" onClick={compose}>
-                เขียนรีวิวแรก
+                <Icon name="plus" />
+                เขียนรีวิว
               </button>
             </div>
           )}
-          {rows?.map(({ r, likeBase }) => (
-            <PostCard key={r.id} r={r} likeBase={likeBase} onTag={setTag} />
+          {rows?.map(({ r, likeBase }, i) => (
+            <PostCard key={r.id} r={r} likeBase={likeBase} onTag={setTag} i={i} />
           ))}
         </div>
       </div>
       <aside>
         {me && (
-          <div className="box">
-            <Link className="me" href={`/u/${me.handle}`}>
-              <Avatar name={me.display_name} hue={me.hue} size={52} />
-              <div>
-                <h3 style={{ margin: 0 }}>@{me.handle}</h3>
-                <span style={{ color: 'var(--mute)', fontSize: 14 }}>{me.bio || 'แตะเพื่อดูโปรไฟล์'}</span>
+          <div className="box mecard" style={hueVars(me.hue)}>
+            <div className="cover" />
+            <div className="inner">
+              <Avatar name={me.display_name} hue={me.hue} size={56} />
+              <Link className="me" href={`/u/${me.handle}`}>
+                <b>{me.display_name}</b>
+                <span>@{me.handle}{me.bio ? ` · ${me.bio}` : ''}</span>
+              </Link>
+              <div className="stats">
+                <div>
+                  <b>{stats?.review_count ?? '–'}</b>
+                  <span>รีวิว</span>
+                </div>
+                <div>
+                  <b>{stats?.follower_count ?? '–'}</b>
+                  <span>ผู้ติดตาม</span>
+                </div>
+                <div>
+                  <b>{stats?.like_count ?? '–'}</b>
+                  <span>ไลก์</span>
+                </div>
               </div>
-            </Link>
-            <div className="stats">
-              <div>
-                <b>{stats?.review_count ?? '–'}</b>
-                <span>รีวิว</span>
-              </div>
-              <div>
-                <b>{stats?.follower_count ?? '–'}</b>
-                <span>ผู้ติดตาม</span>
-              </div>
-              <div>
-                <b>{stats?.like_count ?? '–'}</b>
-                <span>ไลก์</span>
-              </div>
+              <Link className="btn pri" href="/lists">
+                <Icon name="list" />
+                จัด Tier list / Top 3
+              </Link>
             </div>
-            <Link className="btn pri" href="/lists">
-              จัด Tier list / Top 3
-            </Link>
           </div>
         )}
         <div className="box">
-          <h3>ฮิตตอนนี้</h3>
+          <h3>
+            <Icon name="flame" />
+            ฮิตตอนนี้
+          </h3>
           <div className="hot">
             {hot.map((g, i) => (
               <button key={g.name + g.kind} type="button" onClick={() => setQ(g.name)}>
@@ -189,7 +210,10 @@ export function Feed() {
         </div>
         {popularTags.length > 0 && (
           <div className="box">
-            <h3>แท็กยอดนิยม</h3>
+            <h3>
+              <Icon name="sparkle" />
+              แท็กยอดนิยม
+            </h3>
             <div className="tags">
               {popularTags.map(([t, n]) => (
                 <button key={t} type="button" className="tag" onClick={() => setTag(t)}>
@@ -200,6 +224,6 @@ export function Feed() {
           </div>
         )}
       </aside>
-    </div>
+    </Page>
   );
 }

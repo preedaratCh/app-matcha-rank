@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/app';
-import { Cup, bgOf } from '@/components/ui';
+import { Cup, Page, PageHead, Seg, SkRows, bgOf, stagger } from '@/components/ui';
 import { MEDAL } from '@/lib/constants';
 import { fetchRankings } from '@/lib/data';
 import { f1, hostOf, safeLink } from '@/lib/format';
@@ -34,12 +34,11 @@ export default function RankingPage() {
   const podium = ([[top[1], 1], [top[0], 0], [top[2], 2]] as [PlaceRanking | undefined, number][]).filter((x): x is [PlaceRanking, number] => !!x[0]);
 
   return (
-    <section>
-      <div className="head">
-        <h2>อันดับรวมจากทุกคน</h2>
-      </div>
+    <Page>
+      <PageHead eyebrow="Leaderboard" icon="trophy" title="อันดับมัทฉะจากทุกคน" sub="คะแนนเฉลี่ยจากรีวิวจริงของคอมมูนิตี้ อัปเดตทุกครั้งที่มีรีวิวใหม่" />
       {podium.length > 0 && (
         <div className="pod">
+          <span className="podtitle">Top 3 ตอนนี้</span>
           {podium.map(([g, p]) => (
             <div key={g.name + g.kind}>
               <Cup className="c" drink={g.drink} color={g.color} />
@@ -55,39 +54,48 @@ export default function RankingPage() {
           ))}
         </div>
       )}
-      <div className="chips">
-        {KINDS.map(([k, label]) => (
-          <button key={k} type="button" className={`chip ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="rows">
-        {rows === null && <p className="hint">กำลังโหลด…</p>}
-        {rows?.length === 0 && <div className="empty">ยังไม่มีรีวิวในหมวดนี้</div>}
+      <Seg className="inline" value={kind} options={KINDS.map(([k, label]) => [k, label])} onChange={setKind} />
+      <div className="rows" style={{ marginTop: 16 }}>
+        {rows === null && <SkRows />}
+        {rows?.length === 0 && (
+          <div className="empty rise">
+            <b>ยังไม่มีรีวิวในหมวดนี้</b>
+            <span>รีวิวแรกของคุณจะขึ้นอันดับที่นี่</span>
+          </div>
+        )}
         {rows?.map((g, i) => {
           const lk = safeLink(g.link);
           return (
-            <div className="row" key={g.name + g.kind}>
-              <span className="n">{i + 1}</span>
+            <div className="row rise" key={kind + g.name + g.kind} style={stagger(i)}>
+              {i < 3 ? (
+                <span className="n medal">
+                  <em className="md" style={{ background: MEDAL[i] }}>
+                    {i + 1}
+                  </em>
+                </span>
+              ) : (
+                <span className="n">{i + 1}</span>
+              )}
               <span className="cv" style={{ background: bgOf(g.drink) }}>
                 <Cup drink={g.drink} color={g.color} />
               </span>
               <div>
                 <h3>{g.name}</h3>
                 <p>
-                  {g.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'} · {g.review_count} รีวิว
+                  <span>{g.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
+                  <span>·</span>
+                  <span>{g.review_count} รีวิว</span>
                   {lk && (
                     <>
-                      <span className="dotsep"> · </span>
+                      <span className="dotsep">·</span>
                       <a className="lk" href={lk} target="_blank" rel="noopener noreferrer">
-                        {hostOf(lk)}
+                        <span>{hostOf(lk)}</span>
                       </a>
                     </>
                   )}
                 </p>
                 <div className="b">
-                  <i style={{ width: `${g.score * 20}%` }} />
+                  <i style={{ width: `${g.score * 20}%`, ...stagger(i) }} />
                 </div>
               </div>
               <span className="v">
@@ -98,6 +106,6 @@ export default function RankingPage() {
           );
         })}
       </div>
-    </section>
+    </Page>
   );
 }

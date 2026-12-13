@@ -7,7 +7,7 @@ import { addComment, deleteComment, deleteReview, fetchComments, fetchReview } f
 import { ago, f1, hostOf, safeLink } from '@/lib/format';
 import type { Comment, FeedReview } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Dialog, Icon, Visual, bgOf } from './ui';
+import { Avatar, Dialog, Icon, SkRows, Star, Visual, bgOf } from './ui';
 
 export function ReviewDialog({ target, onClose }: { target: { id: string; comments: boolean } | null; onClose: () => void }) {
   return (
@@ -48,7 +48,13 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
     if (focusComments && r) setTimeout(() => input.current?.focus(), 80);
   }, [focusComments, r]);
 
-  if (r === undefined) return <div className="db hint">กำลังโหลด…</div>;
+  if (r === undefined)
+    return (
+      <div className="db" style={{ display: 'grid', gap: 14 }}>
+        <SkRows n={1} h={300} />
+        <SkRows n={2} h={60} />
+      </div>
+    );
   if (r === null) return <div className="db hint">ไม่พบรีวิวนี้ อาจถูกลบไปแล้ว</div>;
 
   const liked = likes.has(r.id);
@@ -115,12 +121,18 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
       <div className="dv" style={{ background: bgOf(r.drink) }}>
         <Visual r={r} />
         <span className="stk">
+          <Star />
           <b>{f1(r.score)}</b>
-          <small>จาก 5</small>
+          <small>/5</small>
         </span>
       </div>
-      <h2 style={{ fontSize: 26 }}>{r.name}</h2>
-      <p className="meta">{r.menu || DRINKS[r.drink]}</p>
+      <div className="dtitle">
+        <div>
+          <h2>{r.name}</h2>
+          <p className="meta">{r.menu || DRINKS[r.drink]}</p>
+        </div>
+        <span className="kind">{r.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'}</span>
+      </div>
       <div className="facts">
         {facts.map(([a, b]) => (
           <div key={a}>
@@ -170,6 +182,7 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
         </button>
         {me?.id === r.user_id && (
           <button type="button" onClick={removeReview}>
+            <Icon name="x" />
             ลบรีวิว
           </button>
         )}
@@ -178,7 +191,7 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
           แชร์
         </button>
       </div>
-      <h3 style={{ fontSize: 19, marginTop: 10 }}>คอมเมนต์ {cs.length}</h3>
+      <h3 className="cmh">คอมเมนต์ {cs.length}</h3>
       <div className="cm">
         {cs.length === 0 && <p className="hint">ยังไม่มีคอมเมนต์ เป็นคนแรกเลย</p>}
         {cs.map((c) => (
@@ -205,8 +218,8 @@ export function ReviewDetail({ id, focusComments = false, onClose }: { id: strin
       </div>
       <form className="cf" onSubmit={send}>
         <input ref={input} className="in" value={text} onChange={(e) => setText(e.target.value)} placeholder={me ? 'เขียนคอมเมนต์…' : 'เข้าสู่ระบบเพื่อคอมเมนต์'} maxLength={200} aria-label="คอมเมนต์" />
-        <button className="btn pri" type="submit" disabled={busy || !text.trim()}>
-          ส่ง
+        <button className="btn pri" type="submit" disabled={busy || !text.trim()} aria-label="ส่งคอมเมนต์">
+          <Icon name="arrow" />
         </button>
       </form>
     </div>

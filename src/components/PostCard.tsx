@@ -6,7 +6,7 @@ import { DRINKS, TIER_COLOR } from '@/lib/constants';
 import { ago, f1, hostOf, metaLine, safeLink } from '@/lib/format';
 import type { FeedReview } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Icon, Visual, bgOf } from './ui';
+import { Avatar, Icon, Star, Visual, bgOf, stagger } from './ui';
 
 const BIG_HEART = (
   <svg viewBox="0 0 24 24" aria-hidden>
@@ -15,7 +15,7 @@ const BIG_HEART = (
 );
 
 /** One review in the feed. `likeBase` is the like count without the viewer's own like. */
-export function PostCard({ r, likeBase, onTag }: { r: FeedReview; likeBase: number; onTag: (t: string) => void }) {
+export function PostCard({ r, likeBase, onTag, i = 0 }: { r: FeedReview; likeBase: number; onTag: (t: string) => void; /** Place in the list, for the staggered entrance. */ i?: number }) {
   const { me, likes, following, toggleLike, toggleFollow, openReview, share } = useApp();
   const [burst, setBurst] = useState(0);
   const lastTap = useRef(0);
@@ -34,7 +34,7 @@ export function PostCard({ r, likeBase, onTag }: { r: FeedReview; likeBase: numb
   }
 
   return (
-    <article className="post">
+    <article className="post rise" style={stagger(i)}>
       <div className="ph">
         <Link className="who" href={`/u/${r.handle}`}>
           <Avatar name={r.display_name} hue={r.hue} />
@@ -55,8 +55,9 @@ export function PostCard({ r, likeBase, onTag }: { r: FeedReview; likeBase: numb
       <div className="pic" style={{ background: bgOf(r.drink) }} onPointerUp={onPicTap}>
         <Visual r={r} />
         <span className="stk">
+          <Star />
           <b>{f1(r.score)}</b>
-          <small>จาก 5</small>
+          <small>/5</small>
         </span>
         {r.tier && (
           <span className="tb" style={{ background: TIER_COLOR[r.tier] }} title={`@${r.handle} จัดไว้ tier ${r.tier}`}>
@@ -103,7 +104,8 @@ export function PostCard({ r, likeBase, onTag }: { r: FeedReview; likeBase: numb
           </a>
         )}
         <button className="more" type="button" onClick={() => openReview(r.id)}>
-          ดูคะแนนละเอียด{r.comment_count ? ` และคอมเมนต์ทั้ง ${r.comment_count} รายการ` : ''}
+          ดูคะแนนละเอียด{r.comment_count ? ` และ ${r.comment_count} คอมเมนต์` : ''}
+          <Icon name="arrow" />
         </button>
       </div>
     </article>

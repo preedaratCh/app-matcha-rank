@@ -9,7 +9,7 @@ import { f1 } from '@/lib/format';
 import { rememberSignedOut } from '@/lib/liff';
 import type { FeedReview, Profile, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
-import { Avatar, Leaf, Visual, bgOf } from './ui';
+import { Avatar, Icon, Leaf, Page, SkRows, Star, Visual, bgOf, hueVars, stagger } from './ui';
 
 export function ProfileView({ handle }: { handle: string }) {
   const { me, following, toggleFollow, openReview, share, version, toast, reloadMe } = useApp();
@@ -41,8 +41,20 @@ export function ProfileView({ handle }: { handle: string }) {
     };
   }, [handle, version]);
 
-  if (p === undefined) return <p className="hint">กำลังโหลด…</p>;
-  if (p === null) return <div className="empty">ไม่พบผู้ใช้ @{handle}</div>;
+  if (p === undefined)
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <SkRows n={1} h={260} />
+        <SkRows n={2} h={120} />
+      </div>
+    );
+  if (p === null)
+    return (
+      <div className="empty rise">
+        <b>ไม่พบผู้ใช้ @{handle}</b>
+        <span>ชื่อผู้ใช้อาจเปลี่ยนไปแล้ว</span>
+      </div>
+    );
 
   const isMe = me?.id === p.id;
   const followed = following.has(p.id);
@@ -77,34 +89,38 @@ export function ProfileView({ handle }: { handle: string }) {
   }
 
   return (
-    <section className="pf">
-      <div className="pfh">
-        <Avatar name={p.display_name} hue={p.hue} size={96} />
-        <div>
+    <Page className="pf">
+      <div className="pfh rise" style={hueVars(p.hue)}>
+        <div className="cover" />
+        <div className="body">
+          <Avatar name={p.display_name} hue={p.hue} size={104} />
           {editing ? (
-            <form className="fs" onSubmit={saveProfile} style={{ marginBottom: 0 }}>
-              <label>
-                ชื่อที่แสดง
-                <input className="in" maxLength={40} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
-              </label>
-              <label>
-                ชื่อผู้ใช้ (@handle)
-                <input
-                  className="in"
-                  required
-                  pattern="[a-zA-Z0-9._]{3,24}"
-                  title="ตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว"
-                  value={form.handle}
-                  onChange={(e) => setForm({ ...form, handle: e.target.value })}
-                  autoCapitalize="none"
-                />
-              </label>
+            <form className="fs" onSubmit={saveProfile} style={{ marginBottom: 0, gridColumn: '1 / -1', width: '100%', textAlign: 'left' }}>
+              <div className="g2">
+                <label>
+                  ชื่อที่แสดง
+                  <input className="in" maxLength={40} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
+                </label>
+                <label>
+                  ชื่อผู้ใช้ (@handle)
+                  <input
+                    className="in"
+                    required
+                    pattern="[a-zA-Z0-9._]{3,24}"
+                    title="ตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว"
+                    value={form.handle}
+                    onChange={(e) => setForm({ ...form, handle: e.target.value })}
+                    autoCapitalize="none"
+                  />
+                </label>
+              </div>
               <label>
                 แนะนำตัว
                 <input className="in" maxLength={120} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="เช่น สายลาเต้ หวาน 25%" />
               </label>
-              <div className="pfa">
+              <div className="pfa" style={{ justifyContent: 'flex-start' }}>
                 <button className="btn pri" type="submit">
+                  <Icon name="check" />
                   บันทึก
                 </button>
                 <button className="btn ghost" type="button" onClick={() => setEditing(false)}>
@@ -114,9 +130,46 @@ export function ProfileView({ handle }: { handle: string }) {
             </form>
           ) : (
             <>
-              <h1>{p.display_name}</h1>
-              <p className="h">@{p.handle}</p>
-              {p.bio && <p>{p.bio}</p>}
+              <div className="id">
+                <h1>{p.display_name}</h1>
+                <p className="h">@{p.handle}</p>
+              </div>
+              <div className="pfa">
+                {isMe ? (
+                  <>
+                    <button className="btn pri" type="button" disabled={!top3.length} onClick={() => share({ type: 'top', handle: p.handle, n: 3, items: top3, title: 'แชร์ Top 3 ของฉัน' })}>
+                      <Icon name="share" />
+                      แชร์ Top 3
+                    </button>
+                    <button
+                      className="btn outline"
+                      type="button"
+                      onClick={() => {
+                        setForm({ handle: p.handle, display_name: p.display_name, bio: p.bio });
+                        setEditing(true);
+                      }}
+                    >
+                      <Icon name="edit" />
+                      แก้ไขโปรไฟล์
+                    </button>
+                  </>
+                ) : (
+                  <button className={`btn ${followed ? 'outline' : 'pri'}`} type="button" onClick={() => toggleFollow(p.id)}>
+                    {followed ? (
+                      <>
+                        <Icon name="check" />
+                        กำลังติดตาม
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="plus" />
+                        ติดตาม
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              {p.bio && <p className="bio">{p.bio}</p>}
               <div className="pst">
                 <span>
                   <b>{stats?.review_count ?? rs.length}</b> รีวิว
@@ -127,40 +180,23 @@ export function ProfileView({ handle }: { handle: string }) {
                 <span>
                   <b>{stats?.following_count ?? 0}</b> กำลังติดตาม
                 </span>
-              </div>
-              <div className="pfa">
-                {isMe ? (
-                  <>
-                    <button className="btn pri" type="button" disabled={!top3.length} onClick={() => share({ type: 'top', handle: p.handle, n: 3, items: top3, title: 'แชร์ Top 3 ของฉัน' })}>
-                      แชร์ Top 3 ของฉัน
-                    </button>
-                    <button
-                      className="btn ghost"
-                      type="button"
-                      onClick={() => {
-                        setForm({ handle: p.handle, display_name: p.display_name, bio: p.bio });
-                        setEditing(true);
-                      }}
-                    >
-                      แก้ไขโปรไฟล์
-                    </button>
-                  </>
-                ) : (
-                  <button className={`btn ${followed ? 'ghost' : 'pri'}`} type="button" onClick={() => toggleFollow(p.id)}>
-                    {followed ? 'กำลังติดตาม' : 'ติดตาม'}
-                  </button>
-                )}
+                <span>
+                  <b>{(stats?.like_count ?? 0).toLocaleString()}</b> ไลก์
+                </span>
               </div>
             </>
           )}
         </div>
       </div>
 
-      <h2>Top 3 {isMe ? 'ของฉัน' : `ของ${p.display_name}`}</h2>
+      <h2>
+        <Icon name="medal" />
+        Top 3 {isMe ? 'ของฉัน' : `ของ${p.display_name}`}
+      </h2>
       {top3.length ? (
         <div className="pin">
           {top3.map((r, i) => (
-            <button key={r.id} className="pc" type="button" onClick={() => openReview(r.id)}>
+            <button key={r.id} className="pc rise" style={stagger(i)} type="button" onClick={() => openReview(r.id)}>
               <span className="pv" style={{ background: bgOf(r.drink) }}>
                 <Visual r={r} />
                 <em className="md" style={{ background: MEDAL[i] }}>
@@ -168,7 +204,10 @@ export function ProfileView({ handle }: { handle: string }) {
                 </em>
               </span>
               <b>{r.name}</b>
-              <small>{f1(r.score)}/5</small>
+              <small>
+                <Star />
+                {f1(r.score)}
+              </small>
             </button>
           ))}
         </div>
@@ -176,26 +215,39 @@ export function ProfileView({ handle }: { handle: string }) {
         <p className="hint">ยังไม่ได้จัด Top 3</p>
       )}
 
-      <h2>Badge</h2>
+      <h2>
+        <Icon name="sparkle" />
+        Badge
+        <span className="sub">
+          ได้แล้ว {badges.filter((b) => b.ok).length}/{BADGES.length}
+        </span>
+      </h2>
       <div className="bdg">
         {badges.length === 0 && <p className="hint">ยังไม่มี badge</p>}
         {badges.map((b) => (
           <span key={b.name} className={`bd ${b.ok ? '' : 'off'}`}>
-            <Leaf />
             <span>
-              {b.name} <small>{b.goal}</small>
+              <Leaf />
+            </span>
+            <span>
+              <b>{b.name}</b>
+              <small>{b.goal}</small>
             </span>
           </span>
         ))}
       </div>
 
-      <h2>รีวิวทั้งหมด</h2>
+      <h2>
+        <Icon name="grid" />
+        รีวิวทั้งหมด
+        <span className="sub">{rs.length} แก้ว</span>
+      </h2>
       {rs.length === 0 ? (
         <p className="hint">ยังไม่มีรีวิว</p>
       ) : (
         <div className="pg">
-          {rs.map((r) => (
-            <button key={r.id} className="gi" type="button" style={{ background: bgOf(r.drink) }} onClick={() => openReview(r.id)} aria-label={r.name}>
+          {rs.map((r, i) => (
+            <button key={r.id} className="gi rise" type="button" style={{ background: bgOf(r.drink), ...stagger(i) }} data-name={r.name} onClick={() => openReview(r.id)} aria-label={r.name}>
               <Visual r={r} />
               <span className="gs">{f1(r.score)}</span>
             </button>
@@ -204,9 +256,10 @@ export function ProfileView({ handle }: { handle: string }) {
       )}
       {isMe && (
         <button className="btn outline leave" type="button" onClick={leave}>
+          <Icon name="logout" />
           ออกจากระบบ
         </button>
       )}
-    </section>
+    </Page>
   );
 }

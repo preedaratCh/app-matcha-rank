@@ -5,7 +5,7 @@ import { inLine } from '@/lib/browser';
 import { f1, siteUrl } from '@/lib/format';
 import { makeCard, type CardFormat, type CardInput, type CardTheme } from '@/lib/shareCard';
 import { useApp } from './app';
-import { Dialog, Icon } from './ui';
+import { Dialog, Icon, Seg } from './ui';
 
 export type ShareTarget = CardInput & { title?: string };
 
@@ -107,32 +107,28 @@ function ShareBody({ target }: { target: ShareTarget }) {
   return (
     <div className="db share">
       <div>
-        <div className="seg">
-          {FORMATS.map(([f, label]) => (
-            <button key={f} type="button" className={fmt === f ? 'on' : ''} onClick={() => setFmt(f)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="prev" style={{ opacity: busy ? 0.5 : 1 }}>
+        <Seg value={fmt} options={FORMATS} onChange={setFmt} />
+        <div className="prev" style={{ opacity: busy && img ? 0.5 : 1 }}>
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={img.url} alt="การ์ดสำหรับแชร์" />
+            <img key={img.url} src={img.url} alt="การ์ดสำหรับแชร์" />
           ) : (
-            <span className="hint">กำลังสร้างรูป…</span>
+            <span className="spin" role="status" aria-label="กำลังสร้างรูป" />
           )}
         </div>
       </div>
       <div>
         {canShareFile ? (
-          <button className="btn pri big" type="button" onClick={nativeShare} disabled={busy}>
+          <button className="btn pri lg big" type="button" onClick={nativeShare} disabled={busy}>
+            <Icon name="share" />
             แชร์รูปไป IG / LINE / Lemon8
           </button>
         ) : inLine() ? (
           <p className="hold">กดค้างที่รูปเพื่อบันทึกหรือส่งต่อ</p>
         ) : (
           img && (
-            <a className="btn pri big" href={img.url} download={`matcha-rank-${fmt}.png`}>
+            <a className="btn pri lg big" href={img.url} download={`matcha-rank-${fmt}.png`}>
+              <Icon name="arrow" />
               บันทึกรูป
             </a>
           )
@@ -140,14 +136,17 @@ function ShareBody({ target }: { target: ShareTarget }) {
         <div className="lb" style={{ marginBottom: 6 }}>
           ธีมการ์ด
         </div>
-        <div className="seg">
-          {THEMES.map(([t, label, dot]) => (
-            <button key={t} type="button" className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
+        <Seg
+          value={theme}
+          options={THEMES.map(([t, label, dot]) => [
+            t,
+            <>
               <span className="dot" style={{ background: dot }} />
               {label}
-            </button>
-          ))}
-        </div>
+            </>,
+          ])}
+          onChange={setTheme}
+        />
         <div className="lb" style={{ marginBottom: 6 }}>
           แชร์ลิงก์
         </div>

@@ -7,7 +7,8 @@ import { inLine } from '@/lib/browser';
 import { fetchProviders, signInDemo } from '@/lib/data';
 import { signInWithLiff } from '@/lib/liff';
 import { useApp } from './app';
-import { Cup, bgOf } from './ui';
+import Link from 'next/link';
+import { Cup, Icon, bgOf } from './ui';
 
 const CARDS: [Drink, Tier][] = [
   ['latte', 'A'],
@@ -124,11 +125,26 @@ export function AuthScreen() {
             </div>
           ))}
         </div>
+        <div className="afeat" aria-hidden>
+          <span>
+            <Icon name="sparkle" />
+            ให้คะแนน 6 ด้าน
+          </span>
+          <span>
+            <Icon name="list" />
+            จัด Tier list
+          </span>
+          <span>
+            <Icon name="share" />
+            แชร์การ์ดลง IG
+          </span>
+        </div>
       </div>
       <div className="asheet">
         <div>
+          <span className="eyebrow">Matcha Rank</span>
           <h1>แก้วไหนคือที่สุดของคุณ</h1>
-          <p className="asub">รีวิวมัทฉะ จัด tier list แล้วแชร์ไปอวดเพื่อน</p>
+          <p className="asub">รีวิวมัทฉะทุกแก้วที่ได้ลอง จัดอันดับ แล้วแชร์ไปอวดเพื่อน</p>
           {message && (
             <p className="err" role="alert">
               {message}
@@ -144,6 +160,10 @@ export function AuthScreen() {
             ))}
           </div>
           {options?.noGoogle && <p className="note">เคยเข้าด้วย Google ใช่ไหม เปิดเว็บนี้ใน Safari หรือ Chrome ได้เลย</p>}
+          <Link className="peek" href="/ranking">
+            ดูอันดับมัทฉะยอดนิยมก่อน
+            <Icon name="arrow" />
+          </Link>
           {options?.demo && (
             <button className="ademo" type="button" onClick={demo}>
               ใช้บัญชีทดลอง (เห็นเฉพาะตอนพัฒนา)
