@@ -216,3 +216,31 @@ test('an invite link credits the friend who sent it', async () => {
   await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: invite }, body: JSON.stringify(a.account) });
   assert.equal((await stats(a.id)).invited, false);
 });
+
+test('a place page gathers every review of that name and kind', async () => {
+  const name = `Place ${run}`;
+  const made = [
+    await post(b.api, { name, umami: 5, strong: 5, aroma: 5, color: 5, value: 5, price: 100, menu: 'Iced latte', tags: ['ครีมมี่'] }),
+    await post(b.api, { name: ` place ${run.toUpperCase()} `, umami: 3, strong: 3, aroma: 3, color: 3, value: 3, vibe: null, price: 200, menu: 'iced latte', tags: ['ครีมมี่'] }),
+    await post(b.api, { name, kind: 'powder', drink: 'powder' }),
+  ].map((r) => r.body.id);
+  try {
+
+    const place = (kind, n) => guest('GET', `places/${kind}/${encodeURIComponent(n)}`);
+    const { status, body: p } = await place('cafe', name.toLowerCase());
+    assert.equal(status, 200);
+    assert.equal(p.review_count, 2);
+    assert.equal(p.score, 4);
+    assert.equal(p.price, 150);
+    assert.equal(p.scores.vibe, 4);
+    assert.deepEqual(p.menus.map((m) => m.n), [2]);
+    assert.deepEqual(p.tags, [{ tag: 'ครีมมี่', n: 2 }]);
+    assert.equal((await place('powder', name)).body.review_count, 1);
+    assert.equal((await place('cafe', `Nowhere ${run}`)).status, 404);
+    assert.equal((await place('tea', name)).status, 404);
+    assert.equal((await fetch(`${BASE}/place/cafe/${encodeURIComponent(name)}`)).status, 200);
+    assert.equal((await fetch(`${BASE}/place/cafe/${encodeURIComponent(`100% ${run}`)}`)).status, 404);
+  } finally {
+    for (const id of made) await b.api('DELETE', `reviews/${id}`);
+  }
+});

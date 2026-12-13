@@ -25,6 +25,21 @@ export const safeLink = (u: string | null | undefined) => (u && /^https?:\/\//i.
 
 export const photoUrl = (id: string | null | undefined) => (id ? `/api/photos/${id}` : null);
 
+/**
+ * A name from the address. Pages get route params still encoded and route handlers get them
+ * decoded, so decode once where that works and keep the text as it is where it does not.
+ */
+export function decodeParam(s: string) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** The page of a café or powder: one per name and kind, as in the ranking. */
+export const placeHref = (kind: 'cafe' | 'powder', name: string) => `/place/${kind}/${encodeURIComponent(name.trim())}`;
+
 export const siteUrl = () =>
   process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000');
 

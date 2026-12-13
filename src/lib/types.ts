@@ -1,4 +1,4 @@
-import type { Drink, Tier } from './constants';
+import type { Drink, ScoreKey, Tier } from './constants';
 
 export type Profile = {
   id: string;
@@ -52,6 +52,28 @@ export type PlaceRanking = {
   score: number;
   vibe: number | null;
   review_count: number;
+};
+
+/** One café or powder: every review of it, and what they add up to. */
+export type PlaceDetail = {
+  name: string;
+  kind: 'cafe' | 'powder';
+  /** Place in the overall ranking, from 1; null when it is not in the top 50. */
+  rank: number | null;
+  score: number;
+  /** Average of each score; vibe is null when nobody rated it. */
+  scores: Record<ScoreKey, number> & { vibe: number | null };
+  review_count: number;
+  drink: Drink;
+  color: number;
+  photo_id: string | null;
+  link: string | null;
+  /** Average price paid, rounded; null when nobody gave one. */
+  price: number | null;
+  /** What people ordered or bought, most common first. Empty menus count as the drink type. */
+  menus: { menu: string | null; drink: Drink; n: number }[];
+  tags: { tag: string; n: number }[];
+  reviews: FeedReview[];
 };
 
 export type ProfileStats = {

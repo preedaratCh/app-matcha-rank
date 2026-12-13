@@ -5,7 +5,7 @@ import { comments, follows, likes, photos, reviews, topLists, users } from '@/db
 import { DICTS } from '@/lib/i18n';
 import { DRINKS, GRADES, MAX_TAGS, SCORE_KEYS, SWEETS, TIERS, type Drink, type Tier } from '@/lib/constants';
 import { MAX_TAG_LENGTH, cleanTag, tagKey } from '@/lib/tags';
-import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
+import type { FeedReview, PlaceDetail, PlaceRanking, ProfileStats } from '@/lib/types';
 import { HttpError, isUuid, text } from './http';
 
 const score = sql<number>`(${reviews.umami} + ${reviews.strong} + ${reviews.aroma} + ${reviews.color} + ${reviews.value}) / 5`.mapWith(Number);
@@ -80,6 +80,55 @@ export async function listRankings(kind: string | null): Promise<PlaceRanking[]>
     .groupBy(sql`lower(trim(${reviews.name})) collate utf8mb4_bin`, reviews.kind)
     .orderBy(desc(avgScore), desc(count))
     .limit(50);
+}
+
+/** How the ranking tells places apart: the name without case or outer spaces, and the kind. */
+const placeKey = (name: string) => sql`lower(trim(${name})) collate utf8mb4_bin`;
+
+/** A café or powder page. Names match as in the ranking; null when nobody has reviewed it. */
+export async function getPlace(kind: string, name: string): Promise<PlaceDetail | null> {
+  const trimmed = name.trim();
+  if ((kind !== 'cafe' && kind !== 'powder') || !trimmed || [...trimmed].length > 80) return null;
+  const where = and(eq(reviews.kind, kind), sql`lower(trim(${reviews.name})) collate utf8mb4_bin = ${placeKey(trimmed)}`);
+  const [rs, ranking] = await Promise.all([selectFeed(where, [], 500), listRankings(null)]);
+  if (!rs.length) return null;
+
+  const avg = (vs: number[]) => (vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null);
+  const scores = Object.fromEntries(SCORE_KEYS.map((k) => [k, avg(rs.map((r) => Number(r[k]))) ?? 0])) as PlaceDetail['scores'];
+  scores.vibe = avg(rs.flatMap((r) => (r.vibe == null ? [] : [Number(r.vibe)])));
+  const price = avg(rs.flatMap((r) => (r.price ? [r.price] : [])));
+
+  const menus = new Map<string, PlaceDetail['menus'][number]>();
+  for (const r of rs) {
+    const key = r.menu.trim().toLowerCase() || `#${r.drink}`;
+    const m = menus.get(key) ?? { menu: r.menu.trim() || null, drink: r.drink, n: 0 };
+    m.n++;
+    menus.set(key, m);
+  }
+  const tags = new Map<string, { tag: string; n: number }>();
+  for (const r of rs) for (const tag of r.tags) {
+    const t = tags.get(tagKey(tag)) ?? { tag, n: 0 };
+    t.n++;
+    tags.set(tagKey(tag), t);
+  }
+  const [newest] = rs;
+  const rank = ranking.findIndex((g) => g.kind === kind && g.name.trim().toLowerCase() === trimmed.toLowerCase());
+  return {
+    name: newest.name.trim(),
+    kind,
+    rank: rank < 0 ? null : rank + 1,
+    score: avg(rs.map((r) => r.score))!,
+    scores,
+    review_count: rs.length,
+    drink: newest.drink,
+    color: newest.color,
+    photo_id: rs.find((r) => r.photo_id)?.photo_id ?? null,
+    link: rs.find((r) => r.link)?.link ?? null,
+    price: price === null ? null : Math.round(price),
+    menus: [...menus.values()].sort((a, b) => b.n - a.n).slice(0, 6),
+    tags: [...tags.values()].sort((a, b) => b.n - a.n).slice(0, 10),
+    reviews: rs,
+  };
 }
 
 export async function getStats(id: string): Promise<ProfileStats> {
