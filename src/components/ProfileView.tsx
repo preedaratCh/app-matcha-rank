@@ -11,6 +11,7 @@ import { rememberSignedOut } from '@/lib/liff';
 import type { FeedReview, Profile, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { useT } from './i18n';
+import { InviteButton } from './Invite';
 import { Avatar, CountUp, Icon, Leaf, Page, SkRows, Star, Visual, bgOf, hueVars, stagger } from './ui';
 
 export function ProfileView({ handle }: { handle: string }) {
@@ -46,7 +47,7 @@ export function ProfileView({ handle }: { handle: string }) {
 
   // Cheer when the owner sees a badge they did not have on their last visit.
   const mine = !!p && me?.id === p.id && rs.length > 0;
-  const earnedKey = mine ? BADGES.filter((b) => b.earned(rs)).map((b) => b.id).join('|') : '';
+  const earnedKey = mine ? BADGES.filter((b) => b.earned(rs, stats)).map((b) => b.id).join('|') : '';
   useEffect(() => {
     if (!mine || !p) return;
     const key = `matcha-badge-ids:${p.id}`;
@@ -79,7 +80,7 @@ export function ProfileView({ handle }: { handle: string }) {
 
   const isMe = me?.id === p.id;
   const followed = following.has(p.id);
-  const badges = BADGES.map((b) => ({ ...b, ok: b.earned(rs) })).filter((b) => b.ok || isMe);
+  const badges = BADGES.map((b) => ({ ...b, ok: b.earned(rs, stats) })).filter((b) => b.ok || isMe);
 
   async function leave() {
     try {
@@ -173,6 +174,7 @@ export function ProfileView({ handle }: { handle: string }) {
                       <Icon name="edit" />
                       {t.profile.edit}
                     </button>
+                    <InviteButton />
                   </>
                 ) : (
                   <button className={`btn ${followed ? 'outline' : 'pri'}`} type="button" onClick={() => toggleFollow(p.id)}>

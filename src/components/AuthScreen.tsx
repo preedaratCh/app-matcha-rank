@@ -1,15 +1,18 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { TIER_COLOR, type Drink, type Provider, type Tier } from '@/lib/constants';
 import { inLine } from '@/lib/browser';
 import { fetchProviders, signInDemo } from '@/lib/data';
 import { signInWithLiff } from '@/lib/liff';
 import { useApp } from './app';
 import { LangSwitch, useT } from './i18n';
+import { inviterHandle } from './Invite';
 import Link from 'next/link';
 import { Cup, Icon, bgOf, tintOf } from './ui';
+
+const noSubscribe = () => () => {};
 
 const CARDS: [Drink, Tier][] = [
   ['latte', 'A'],
@@ -62,6 +65,8 @@ export function AuthScreen() {
   const [options, setOptions] = useState<{ providers: Provider[]; demo: boolean; noGoogle: boolean } | null>(null);
   const [offline, setOffline] = useState(false);
   const [going, setGoing] = useState<Provider | null>(null);
+  // Read after hydration: the server does not know about the cookie's invite note.
+  const inviter = useSyncExternalStore(noSubscribe, inviterHandle, () => null);
 
   useEffect(() => {
     fetchProviders()
@@ -140,6 +145,12 @@ export function AuthScreen() {
           <span className="eyebrow">Matcha Rank</span>
           <h1>{t.auth.title}</h1>
           <p className="asub">{t.auth.sub}</p>
+          {inviter && (
+            <p className="invited">
+              <Icon name="hand" />
+              {t.invite.from(inviter)}
+            </p>
+          )}
           {message && (
             <p className="err" role="alert">
               {message}

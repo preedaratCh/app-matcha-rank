@@ -805,3 +805,8 @@ html[data-morph] dialog, html[data-morph] dialog::backdrop { transition: none; }
 .langsw.foot { height: 30px; padding: 0 10px; font-size: 12px; }
 .asheet { position: relative; }
 .langsw.alang { position: absolute; top: 18px; right: 18px; z-index: 2; }
+
+/* Invites */
+.mecard .inner > .btn + .btn { margin-top: 8px; }
+.invited { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-m, 14px); background: var(--brand-soft); color: var(--brand); font-size: 14px; line-height: 1.45; }
+.invited .i { flex: none; width: 18px; height: 18px; }

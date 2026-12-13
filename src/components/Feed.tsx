@@ -8,6 +8,7 @@ import { f1 } from '@/lib/format';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { useT } from './i18n';
+import { InviteButton } from './Invite';
 import { PostCard } from './PostCard';
 import { Avatar, CountUp, Cup, Icon, Page, SkPosts, Star, Visual, bgOf, hueVars, tintOf } from './ui';
 
@@ -184,6 +185,7 @@ export function Feed() {
                 <Icon name="list" />
                 {t.feed.arrange}
               </Link>
+              <InviteButton className="btn ghost" />
             </div>
           </div>
         )}
