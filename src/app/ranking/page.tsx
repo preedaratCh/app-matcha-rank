@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/components/app';
-import { Cup, Page, PageHead, Seg, SkRows, bgOf, stagger } from '@/components/ui';
+import { CountUp, Cup, Page, PageHead, Seg, SkRows, bgOf, stagger, tintOf } from '@/components/ui';
 import { MEDAL } from '@/lib/constants';
 import { fetchRankings } from '@/lib/data';
 import { f1, hostOf, safeLink } from '@/lib/format';
@@ -40,13 +40,15 @@ export default function RankingPage() {
         <div className="pod">
           <span className="podtitle">Top 3 ตอนนี้</span>
           {podium.map(([g, p]) => (
-            <div key={g.name + g.kind}>
+            <div key={g.name + g.kind} className="live" style={tintOf(g.drink)}>
               <Cup className="c" drink={g.drink} color={g.color} />
               <div className="st">
                 <em className="md" style={{ background: MEDAL[p] }}>
                   {p + 1}
                 </em>
-                <b>{f1(g.score)}</b>
+                <b>
+                  <CountUp value={g.score} decimals={1} />
+                </b>
                 <span>{g.name}</span>
                 <small>{g.review_count} รีวิว</small>
               </div>
@@ -99,7 +101,7 @@ export default function RankingPage() {
                 </div>
               </div>
               <span className="v">
-                {f1(g.score)}
+                <CountUp value={g.score} decimals={1} ms={900} />
                 {g.vibe != null && <small>บรรยากาศ {f1(g.vibe)}</small>}
               </span>
             </div>

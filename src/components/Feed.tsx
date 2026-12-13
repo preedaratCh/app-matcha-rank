@@ -8,7 +8,7 @@ import { f1 } from '@/lib/format';
 import type { FeedReview, PlaceRanking, ProfileStats } from '@/lib/types';
 import { useApp } from './app';
 import { PostCard } from './PostCard';
-import { Avatar, Cup, Icon, Page, SkPosts, Visual, bgOf, hueVars } from './ui';
+import { Avatar, CountUp, Cup, Icon, Page, SkPosts, Star, Visual, bgOf, hueVars, tilt, tintOf } from './ui';
 
 const FILTERS: [FeedQuery['filter'], string][] = [
   ['all', 'ทั้งหมด'],
@@ -98,6 +98,7 @@ export function Feed() {
             <p>ดูว่าเพื่อนๆ ดื่มมัทฉะแก้วไหนกันอยู่</p>
           </div>
         </div>
+        {hot[0] && !tag && <Spotlight g={hot[0]} />}
         <div className="stories">
           <button className="sto" type="button" onClick={compose}>
             <span className="ring seen">
@@ -225,5 +226,39 @@ export function Feed() {
         )}
       </aside>
     </Page>
+  );
+}
+
+/** The cup at the top of the ranking, shown big above the feed. */
+function Spotlight({ g }: { g: PlaceRanking }) {
+  return (
+    <Link className="spot tilt" href="/ranking" style={tintOf(g.drink)} {...tilt(5)}>
+      <div>
+        <span className="eyebrow">
+          <Icon name="trophy" />
+          อันดับ 1 ตอนนี้
+        </span>
+        <h2>{g.name}</h2>
+        <p>
+          {g.kind === 'powder' ? 'ผงชงเอง' : 'ร้าน'} · จาก {g.review_count} รีวิว
+        </p>
+        <div className="score">
+          <Star />
+          <b>
+            <CountUp value={g.score} decimals={1} />
+          </b>
+          <small>/5</small>
+        </div>
+        <span className="go">
+          ดูอันดับทั้งหมด
+          <Icon name="arrow" />
+        </span>
+      </div>
+      <div className="art live" aria-hidden>
+        <Cup drink={g.drink} color={g.color} />
+        <span className="crown" />
+      </div>
+      <span className="glare" aria-hidden />
+    </Link>
   );
 }
