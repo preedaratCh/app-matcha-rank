@@ -730,3 +730,83 @@ footer nav a:hover { color: var(--ink); }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .burst svg { opacity: 0; }
 }
+
+/* ───────────────────────── Living cups ───────────────────────── */
+/* Only inside `.live` areas (big pictures), so thumbnails stay still and cheap. */
+.cup { position: relative; }
+.steam { display: none; }
+.live .steam { display: block; position: absolute; left: 50%; top: 18%; width: 40%; height: 40%; translate: -50% -50%; pointer-events: none; }
+.live .steam b { position: absolute; bottom: 0; width: 14%; height: 100%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .75), transparent); filter: blur(4px); opacity: 0; animation: steam 3.6s ease-in-out infinite; }
+.live .steam b:nth-child(1) { left: 18%; }
+.live .steam b:nth-child(2) { left: 44%; animation-delay: 1.2s; }
+.live .steam b:nth-child(3) { left: 70%; animation-delay: 2.4s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(30%) scaleY(.6); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-45%) scaleY(1.2) translateX(10%); } }
+.live .cup .ice { animation: ice 4.2s ease-in-out infinite; }
+.live .cup .ice.i2 { animation-duration: 5s; animation-delay: -1.6s; }
+@keyframes ice { 50% { translate: 0 2.2px; rotate: 3deg; } }
+.live .cup .bub { animation: bub 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.live .cup .b2 { animation-delay: -.9s; } .live .cup .b3 { animation-delay: -1.8s; }
+@keyframes bub { 50% { scale: 1.5; opacity: .2; } }
+.live .cup .straw { transition: translate .6s var(--ease); }
+/* A soft glow in the drink's own colour behind the cup. */
+.live { --glow: color-mix(in oklab, var(--tint, #c5d59c) 70%, #6a9236); }
+.live > .cup { isolation: isolate; }
+.live > .cup::before { content: ''; position: absolute; inset: 14% 10% 4%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--glow) 55%, transparent), transparent); filter: blur(18px); opacity: .9; }
+.live > .cup svg { filter: drop-shadow(0 14px 16px color-mix(in oklab, var(--glow) 45%, transparent)); }
+
+/* Tilt: the picture leans towards the mouse, the cup drifts a little further (parallax). */
+.tilt { transition: transform .6s var(--ease); transform-style: preserve-3d; }
+.tilt[data-tilt] { transition-duration: .12s; }
+.pic.tilt > .cup, .pic.tilt > img { translate: calc(var(--mx, 0) * 10px) calc(var(--my, 0) * 8px); rotate: calc(var(--mx, 0) * 3deg); transition: translate .5s var(--ease), rotate .5s var(--ease), transform .8s var(--ease); }
+.pic.tilt[data-tilt] > .cup { transition-duration: .15s, .15s, .8s; }
+.pic.tilt[data-tilt] .straw { translate: calc(var(--mx, 0) * -2px) 0; }
+.glare { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(60% 60% at calc(50% + var(--mx, 0) * 40%) calc(50% + var(--my, 0) * 40%), rgb(255 255 255 / .35), transparent 70%); mix-blend-mode: soft-light; }
+[data-tilt] > .glare { opacity: 1; }
+@media (hover: hover) { .post:hover { box-shadow: 0 2px 4px rgb(0 0 0 / .04), 0 22px 44px -18px color-mix(in oklab, var(--tint, #c5d59c) 80%, #35521c), inset 0 0 0 1px var(--line); } }
+
+/* ───────────────────────── Spotlight ───────────────────────── */
+.spot {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 42%; align-items: center; gap: 8px;
+  border-radius: var(--r-xl); padding: 26px 28px; margin-bottom: 22px; overflow: hidden; isolation: isolate; color: #f4f7ea; text-decoration: none;
+  background: radial-gradient(80% 120% at 85% 40%, color-mix(in oklab, var(--tint) 45%, #4f7428), transparent 70%), radial-gradient(120% 120% at 0% 0%, #577a2c, #2a4316 60%, #1b2c0e);
+  box-shadow: 0 24px 50px -20px rgb(31 51 16 / .7), inset 0 1px 0 rgb(255 255 255 / .12);
+  transform: perspective(1000px) rotateX(var(--rx, 0)) rotateY(var(--ry, 0));
+  animation: rise .7s var(--ease) backwards;
+}
+.spot::after { content: ''; position: absolute; inset: 0; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"); }
+.spot .eyebrow { color: #f6dc8c; }
+.spot h2 { font-size: clamp(24px, 3.4vw, 32px); margin: 8px 0 4px; text-wrap: balance; }
+.spot p { margin: 0; opacity: .75; font-size: 14.5px; }
+.spot .score { display: flex; align-items: baseline; gap: 6px; margin: 14px 0 18px; }
+.spot .score b { font: 650 52px/1 var(--display); font-variant-numeric: tabular-nums; }
+.spot .score small { opacity: .7; }
+.spot .score svg { width: 22px; height: 22px; fill: var(--gold); align-self: center; }
+.spot .go { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; min-height: 42px; border-radius: 99px; background: #f4f7ea; color: #23380f; font-weight: 600; font-size: 14.5px; transition: gap .3s var(--ease); }
+.spot:hover .go { gap: 12px; }
+.spot .go svg.i { width: 16px; height: 16px; }
+.spot .art { position: relative; height: 100%; min-height: 190px; display: grid; place-items: center; transform: translateZ(40px) translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 8px)); transition: transform .5s var(--ease); }
+.spot .art .cup { width: min(100%, 220px); aspect-ratio: 1; animation: bob 5s ease-in-out infinite; }
+.spot .art::before { content: ''; position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(246 220 140 / .45), transparent); filter: blur(10px); animation: breathe 4s ease-in-out infinite; }
+.spot .crown { position: absolute; top: 4%; right: 8%; width: 46px; height: 48px; background: url('/brand/bowl-crown.png') center / contain no-repeat; rotate: 14deg; animation: bob 4s ease-in-out .6s infinite; }
+@media (max-width: 600px) {
+  .spot { grid-template-columns: minmax(0, 1fr) 40%; padding: 20px 18px; border-radius: var(--r-lg); }
+  .spot .score b { font-size: 40px; }
+  .spot .score { margin: 10px 0 14px; }
+  .spot .art { min-height: 140px; }
+  .spot .crown { width: 32px; height: 34px; }
+}
+
+/* ───────────────────────── Celebration ───────────────────────── */
+.confetti { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: none; overflow: hidden; pointer-events: none; z-index: 300; }
+.confetti i { position: absolute; display: block; will-change: transform, opacity; }
+.confetti svg { width: 100%; height: 100%; display: block; }
+
+/* A tapped picture grows into the review dialog (see openWithMorph in app.tsx). */
+html[data-morph] dialog, html[data-morph] dialog::backdrop { transition: none; }
+::view-transition-group(hero) { animation-duration: .5s; animation-timing-function: var(--ease); z-index: 10; }
+::view-transition-old(hero), ::view-transition-new(hero) { height: 100%; object-fit: cover; animation-duration: .35s; }
+::view-transition-old(root) { animation-duration: .3s; }
+::view-transition-new(root) { animation-duration: .3s; }
+
+/* Count-up numbers take the look of the number they sit in, whatever rules style spans nearby. */
+.cu { font: inherit !important; color: inherit !important; display: inline !important; white-space: nowrap; border: 0 !important; padding: 0 !important; margin: 0 !important; max-width: none !important; min-height: 0 !important; }

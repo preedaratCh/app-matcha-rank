@@ -5,6 +5,7 @@ import type { Drink } from './constants';
  * in the page, in canvas share cards and in server OG images.
  * Glass drinks are stacked colour layers clipped to a tapered glass; bowls and the
  * powder tin have their own shapes. `green` comes from the review's colour score.
+ * Class names on the ice, straw and bubbles let the page animate them; images ignore them.
  */
 const wrap = (inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${inner}</svg>`;
 
@@ -28,7 +29,7 @@ export function cupSvg(drink: Drink, green = '#7fa83a', id = 'cup'): string {
 <path d="M20 68 Q25 98 50 104" stroke="#8a7563" stroke-width="3" fill="none" stroke-linecap="round"/>
 <ellipse cx="60" cy="58" rx="48" ry="12" fill="#352b25"/><ellipse cx="60" cy="59" rx="43" ry="9.5" fill="${foam ? green : '#3f6a1d'}"/>
 ${foam
-      ? '<ellipse cx="56" cy="58" rx="30" ry="5.5" fill="#fff" opacity=".22"/><circle cx="44" cy="58" r="1.8" fill="#fff" opacity=".5"/><circle cx="66" cy="61" r="1.4" fill="#fff" opacity=".5"/><circle cx="76" cy="57" r="1.2" fill="#fff" opacity=".5"/>'
+      ? '<ellipse cx="56" cy="58" rx="30" ry="5.5" fill="#fff" opacity=".22"/><circle class="bub" cx="44" cy="58" r="1.8" fill="#fff" opacity=".5"/><circle class="bub b2" cx="66" cy="61" r="1.4" fill="#fff" opacity=".5"/><circle class="bub b3" cx="76" cy="57" r="1.2" fill="#fff" opacity=".5"/>'
       : '<ellipse cx="46" cy="57" rx="16" ry="2.6" fill="#fff" opacity=".35"/>'}`);
   }
 
@@ -45,11 +46,11 @@ ${foam
     drink === 'yuzu'
       ? '<circle cx="50" cy="88" r="12" fill="#fff3b8" stroke="#f2a81d" stroke-width="3"/><path d="M50 77v22M39 88h22M42 80l16 16M58 80l-16 16" stroke="#f2a81d" stroke-width="1.3"/><circle cx="70" cy="98" r="1.6" fill="#fff" opacity=".8"/><circle cx="64" cy="76" r="1.3" fill="#fff" opacity=".8"/><circle cx="76" cy="84" r="1.1" fill="#fff" opacity=".8"/>'
       : '';
-  return wrap(`${shadow}<rect x="66" y="2" width="7" height="64" rx="3.5" fill="#f2a7b8" transform="rotate(14 69 34)"/>
+  return wrap(`${shadow}<rect class="straw" x="66" y="2" width="7" height="64" rx="3.5" fill="#f2a7b8" transform="rotate(14 69 34)"/>
 <defs><clipPath id="${id}"><path d="${glass}"/></clipPath></defs>
 <path d="${glass}" fill="#ffffff" opacity=".55"/>
 <g clip-path="url(#${id})">${layers.map(([a, b, c]) => `<rect x="0" y="${a}" width="120" height="${b - a}" fill="${c}"/>`).join('')}${yuzu}
-<rect x="40" y="36" width="18" height="16" rx="4" fill="#fff" opacity=".5" transform="rotate(-12 49 44)"/><rect x="61" y="42" width="16" height="15" rx="4" fill="#fff" opacity=".45" transform="rotate(10 69 49)"/>
+<rect class="ice" x="40" y="36" width="18" height="16" rx="4" fill="#fff" opacity=".5" transform="rotate(-12 49 44)"/><rect class="ice i2" x="61" y="42" width="16" height="15" rx="4" fill="#fff" opacity=".45" transform="rotate(10 69 49)"/>
 <rect x="72" y="18" width="26" height="96" fill="#000" opacity=".07"/></g>
 <path d="${glass}" fill="none" stroke="#6b6250" stroke-opacity=".4" stroke-width="2"/><path d="M33 28 L39 100" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>
 <ellipse cx="60" cy="22" rx="32" ry="3.6" fill="#fff" opacity=".55" stroke="#6b6250" stroke-opacity=".4" stroke-width="1.5"/>`);

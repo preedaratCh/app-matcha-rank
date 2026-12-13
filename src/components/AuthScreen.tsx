@@ -8,7 +8,7 @@ import { fetchProviders, signInDemo } from '@/lib/data';
 import { signInWithLiff } from '@/lib/liff';
 import { useApp } from './app';
 import Link from 'next/link';
-import { Cup, Icon, bgOf } from './ui';
+import { Cup, Icon, bgOf, tintOf } from './ui';
 
 const CARDS: [Drink, Tier][] = [
   ['latte', 'A'],
@@ -119,7 +119,7 @@ export function AuthScreen() {
         <Mark />
         <div className="afan" aria-hidden>
           {CARDS.map(([drink, tier]) => (
-            <div key={drink} style={{ background: bgOf(drink) }}>
+            <div key={drink} className="live" style={{ background: bgOf(drink), ...tintOf(drink) }}>
               <Cup drink={drink} color={5} />
               <b style={{ background: TIER_COLOR[tier] }}>{tier}</b>
             </div>
