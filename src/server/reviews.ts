@@ -84,13 +84,15 @@ export async function listRankings(kind: string | null): Promise<PlaceRanking[]>
 
 export async function getStats(id: string): Promise<ProfileStats> {
   const db = await getDb();
-  const [[r], [followers], [following], [l]] = await Promise.all([
+  const [[r], [followers], [following], [l], [inv], [me]] = await Promise.all([
     db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(reviews).where(eq(reviews.user_id, id)),
     db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(follows).where(eq(follows.followee_id, id)),
     db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(follows).where(eq(follows.follower_id, id)),
     db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(likes).innerJoin(reviews, eq(reviews.id, likes.review_id)).where(eq(reviews.user_id, id)),
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(users).where(eq(users.invited_by, id)),
+    db.select({ invited_by: users.invited_by }).from(users).where(eq(users.id, id)),
   ]);
-  return { id, review_count: r.n, follower_count: followers.n, following_count: following.n, like_count: l.n };
+  return { id, review_count: r.n, follower_count: followers.n, following_count: following.n, like_count: l.n, invite_count: inv.n, invited: !!me?.invited_by };
 }
 
 const bad = (label: string) => new HttpError(400, `${label}ไม่ถูกต้อง`);

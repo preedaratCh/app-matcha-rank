@@ -1,0 +1,2 @@
+ALTER TABLE `users` ADD `invited_by` char(36);--> statement-breakpoint
+ALTER TABLE `users` ADD CONSTRAINT `users_invited_by_users_id_fk` FOREIGN KEY (`invited_by`) REFERENCES `users`(`id`) ON DELETE set null ON UPDATE no action;

@@ -192,3 +192,27 @@ test('typed tags are tidied and reuse the spelling already on the site', async (
   assert.equal((await post(a.api, { tags: ['#'] })).status, 400);
   assert.equal((await post(a.api, { tags: ['x'.repeat(31)] })).status, 400);
 });
+
+test('an invite link credits the friend who sent it', async () => {
+  const link = await fetch(`${BASE}/i/${b.account.handle.toUpperCase()}`, { redirect: 'manual' });
+  assert.equal(new URL(link.headers.get('location'), BASE).pathname, '/');
+  const invite = link.headers.getSetCookie().find((c) => c.startsWith('invite='))?.split(';')[0];
+  assert.equal(invite, `invite=${b.account.handle}`);
+
+  const account = { email: `cat.${run}@matcha.test`, password: 'test-password', handle: `cat.${run}`, display_name: 'Cat' };
+  const res = await fetch(`${BASE}/api/auth/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: invite }, body: JSON.stringify(account) });
+  assert.equal(res.status, 200);
+  const set = res.headers.getSetCookie();
+  assert.ok(set.some((c) => c.startsWith('invite=;')), 'the invite is used up');
+  const session = set.find((c) => !c.startsWith('invite='))?.split(';')[0];
+  const me = await (await fetch(`${BASE}/api/me`, { headers: { cookie: session } })).json();
+
+  const stats = async (id) => (await guest('GET', `users/${id}/stats`)).body;
+  assert.equal((await stats(b.id)).invite_count, 1);
+  assert.equal((await stats(me.profile.id)).invited, true);
+  assert.equal((await stats(a.id)).invited, false);
+
+  // Someone who already has an account gains nothing from opening a link.
+  await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: invite }, body: JSON.stringify(a.account) });
+  assert.equal((await stats(a.id)).invited, false);
+});

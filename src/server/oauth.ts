@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { getDb } from '@/db';
 import { accounts, sessions, users } from '@/db/schema';
 import { PROVIDERS, type Provider } from '@/lib/constants';
-import { duplicateKey, startSession } from './auth';
+import { duplicateKey, startSession, takeInviter } from './auth';
 import { HttpError } from './http';
 
 /** Who the provider says this is. `email` is set only when the provider has verified it. */
@@ -189,13 +189,14 @@ async function userFor(provider: Provider, who: Identity): Promise<string> {
   }
 
   const display_name = Array.from(who.name.trim()).slice(0, 40).join('') || 'Matcha lover';
+  const invited_by = await takeInviter();
   const base = who.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 18) || 'matcha';
   for (let attempt = 0; ; attempt++) {
     const id = crypto.randomUUID();
     const handle = attempt === 0 && base.length >= 3 && base !== 'matcha' ? base : `${base}.${randomInt(1000, 99999)}`;
     try {
       await db.transaction(async (tx) => {
-        await tx.insert(users).values({ id, email: who.email, handle, display_name, hue: randomInt(360) });
+        await tx.insert(users).values({ id, email: who.email, handle, display_name, hue: randomInt(360), invited_by });
         await tx.insert(accounts).values({ provider, provider_id: who.id, user_id: id });
       });
       return id;

@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { getDb } from '@/db';
 import { sessions, users } from '@/db/schema';
 import { hashPassword, verifyPassword } from '@/lib/password';
+import { INVITE_COOKIE } from '@/lib/invite';
 import { HttpError, text } from './http';
 
 const COOKIE = 'matcha_session';
@@ -61,7 +62,7 @@ export const HANDLE_TAKEN = 'ชื่อผู้ใช้นี้มีคน
 
 export function readHandle(v: unknown) {
   const handle = typeof v === 'string' ? v.trim().toLowerCase() : '';
-  if (!/^[a-z0-9._]{3,24}$/.test(handle)) throw new HttpError(400, 'ชื่อผู้ใช้ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว');
+  if (!HANDLE_RE.test(handle)) throw new HttpError(400, 'ชื่อผู้ใช้ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข จุด หรือขีดล่าง 3–24 ตัว');
   return handle;
 }
 
@@ -111,6 +112,20 @@ export async function signIn(req: Request, body: Record<string, unknown>) {
   await startSession(user.id);
 }
 
+export const HANDLE_RE = /^[a-z0-9._]{3,24}$/;
+
+/** Who invited the account being created, if anyone. The invite is used up either way. */
+export async function takeInviter(): Promise<string | null> {
+  const jar = await cookies();
+  const handle = jar.get(INVITE_COOKIE)?.value;
+  if (!handle) return null;
+  jar.delete(INVITE_COOKIE);
+  if (!HANDLE_RE.test(handle)) return null;
+  const db = await getDb();
+  const [u] = await db.select({ id: users.id }).from(users).where(eq(users.handle, handle));
+  return u?.id ?? null;
+}
+
 export async function signUp(req: Request, body: Record<string, unknown>) {
   passwordsOnly();
   const { email, password } = credentials(body);
@@ -121,8 +136,9 @@ export async function signUp(req: Request, body: Record<string, unknown>) {
   const db = await getDb();
   const password_hash = await hashPassword(password);
   const id = crypto.randomUUID();
+  const invited_by = await takeInviter();
   try {
-    await db.insert(users).values({ id, email, password_hash, handle, display_name, hue: randomInt(360) });
+    await db.insert(users).values({ id, email, password_hash, handle, display_name, hue: randomInt(360), invited_by });
   } catch (e) {
     const dup = duplicateKey(e);
     if (!dup) throw e;

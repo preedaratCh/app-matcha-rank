@@ -2,7 +2,7 @@
 // and commit the SQL it writes to drizzle/. The app applies new migrations when it starts.
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { char, check, customType, datetime, decimal, index, int, mysqlEnum, mysqlTable, primaryKey, smallint, varchar } from 'drizzle-orm/mysql-core';
+import { char, check, customType, datetime, decimal, index, int, mysqlEnum, mysqlTable, primaryKey, smallint, varchar, type AnyMySqlColumn } from 'drizzle-orm/mysql-core';
 import { DRINKS, TIERS, type Drink } from '../lib/constants.ts';
 
 /** MySQL returns JSON columns parsed; MariaDB stores them as text and returns a string. */
@@ -28,6 +28,8 @@ export const users = mysqlTable('users', {
   display_name: varchar('display_name', { length: 40 }).notNull(),
   bio: varchar('bio', { length: 120 }).notNull().default(''),
   hue: smallint('hue').notNull().default(120),
+  /** Whose invite link they signed up through, if anyone's. */
+  invited_by: uuid('invited_by').references((): AnyMySqlColumn => users.id, { onDelete: 'set null' }),
   created_at: createdAt(),
 });
 

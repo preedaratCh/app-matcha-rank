@@ -60,6 +60,10 @@ export type ProfileStats = {
   follower_count: number;
   following_count: number;
   like_count: number;
+  /** People who signed up through this user's invite link. */
+  invite_count: number;
+  /** Whether this user signed up through someone's invite link. */
+  invited: boolean;
 };
 
 export type Comment = {

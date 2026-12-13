@@ -15,6 +15,13 @@
       "when": 1797053702686,
       "tag": "0001_stiff_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797140310841,
+      "tag": "0002_invites",
+      "breakpoints": true
     }
   ]
 }
